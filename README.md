@@ -22,7 +22,9 @@ Your machine talks while you sleep. Wiretap knows the difference between sync an
 [Français](README.fr.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Português](README.pt-BR.md) · [中文](README.zh-CN.md)
 
 <!-- EN: Live capture of the demo mode (WIRETAP_DEMO=1) — synthetic traffic only. -->
-![Wiretap live graph — LAN perimeter, geolocated hosts, alerts](docs/assets/demo.gif)
+<video src="https://raw.githubusercontent.com/aixisstudio/Wiretap/main/docs/assets/demo.mp4" autoplay loop muted playsinline width="100%">
+  <img src="docs/assets/demo.gif" alt="Wiretap live graph — LAN perimeter, geolocated hosts, alerts"/>
+</video>
 
 </div>
 
