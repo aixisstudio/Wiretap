@@ -4,7 +4,7 @@
 
 **データが出ていった時、あなたがそこにいたかを知るファイアウォール。**
 
-[English](README.md#english) | [Français](README.md#français) | [Español](README.es.md) | [Deutsch](README.de.md) | [Русский](README.ru.md) | **日本語** | [Português](README.pt-BR.md) | [中文](README.zh-CN.md)
+[English](README.md) | [Français](README.fr.mdçais) | [Español](README.es.md) | [Deutsch](README.de.md) | [Русский](README.ru.md) | **日本語** | [Português](README.pt-BR.md) | [中文](README.zh-CN.md)
 
 ⭐ **Wiretap が役に立ったら、スターをいただけると嬉しいです！** ⭐
 

@@ -4,7 +4,7 @@
 
 **O firewall que sabe se VOCE estava la quando os dados sairam.**
 
-[English](README.md#english) | [Français](README.md#français) | [Español](README.es.md) | [Deutsch](README.de.md) | [Русский](README.ru.md) | [日本語](README.ja.md) | **Português** | [中文](README.zh-CN.md)
+[English](README.md) | [Français](README.fr.mdçais) | [Español](README.es.md) | [Deutsch](README.de.md) | [Русский](README.ru.md) | [日本語](README.ja.md) | **Português** | [中文](README.zh-CN.md)
 
 ⭐ **Se o Wiretap te ajuda, uma estrela significa muito!** ⭐
 

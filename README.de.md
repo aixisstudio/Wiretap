@@ -4,7 +4,7 @@
 
 **Die Firewall, die weiss, ob DU da warst, als die Daten rausgingen.**
 
-[English](README.md#english) | [Français](README.md#français) | [Español](README.es.md) | **Deutsch** | [Русский](README.ru.md) | [日本語](README.ja.md) | [Português](README.pt-BR.md) | [中文](README.zh-CN.md)
+[English](README.md) | [Français](README.fr.mdçais) | [Español](README.es.md) | **Deutsch** | [Русский](README.ru.md) | [日本語](README.ja.md) | [Português](README.pt-BR.md) | [中文](README.zh-CN.md)
 
 ⭐ **Wenn Wiretap dir hilft, bedeutet ein Stern sehr viel!** ⭐
 

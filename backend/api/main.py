@@ -601,10 +601,10 @@ def _is_noise_ip(ip: str) -> bool:
 
 # EN: This machine's own interface IPs, cached 60 s — the local node's IPv6
 #     kept appearing as a phantom "LAN device" named by the DNS-sanitized
-#     mDNS hostname ("MoneyLisa" losing the "$" from "MoneyLi$a").
+#     mDNS hostname ("Alexs-MacBook" losing the apostrophe from "Alex's MacBook").
 # FR: Les IP propres de cette machine, en cache 60 s — l'IPv6 du nœud local
 #     apparaissait comme « appareil LAN » fantôme nommé par le hostname mDNS
-#     sanitisé (« MoneyLisa » perdant le « $ » de « MoneyLi$a »).
+#     sanitisé (« Alexs-MacBook » perdant l'apostrophe de « Alex's MacBook »).
 _own_ips_cache: dict = {"ips": set(), "ts": 0.0}
 
 
@@ -695,19 +695,21 @@ _gateway_cache: dict = {"ip": None, "ts": 0.0}
 def _local_hostname() -> str:
     """
     EN: This machine's DISPLAY name — the one the user actually set:
-          macOS   : `scutil --get ComputerName`  ("MoneyLi$a")
+          macOS   : `scutil --get ComputerName`  ("Alex's MacBook")
           Windows : COMPUTERNAME env var         ("DESKTOP-ABC")
           Linux   : `hostnamectl --pretty`       (may hold spaces/unicode)
         socket.gethostname() is the FALLBACK — it returns the DNS-sanitized
         hostname (no $, no spaces), which is not what users recognize.
     FR: Le nom d'AFFICHAGE de cette machine — celui que l'utilisateur a
         réellement défini :
-          macOS   : `scutil --get ComputerName`  (« MoneyLi$a »)
+          macOS   : `scutil --get ComputerName`  (« MacBook d'Alex »)
           Windows : variable d'env COMPUTERNAME  (« DESKTOP-ABC »)
           Linux   : `hostnamectl --pretty`       (espaces/unicode possibles)
         socket.gethostname() est le REPLI — il renvoie le hostname sanitisé
         DNS (ni $ ni espaces), que l'utilisateur ne reconnaît pas.
     """
+    if demo.enabled():
+        return "my-laptop"
     try:
         if sys.platform == "darwin":
             out = (subprocess.run(["scutil", "--get", "ComputerName"],
@@ -1923,11 +1925,11 @@ async def _handle_device(device: Device, is_new: bool) -> None:
         # EN: The ARP table can contain OUR OWN address — it's the "local"
         #     center node, not a LAN peer. Adopt the MAC/real IP onto the
         #     local node instead of spawning a phantom device that would
-        #     carry the sanitized hostname ("MoneyLisa" without "$").
+        #     carry the sanitized hostname ("Alexs-MacBook" without the apostrophe).
         # FR: La table ARP peut contenir NOTRE PROPRE adresse — c'est le nœud
         #     central « local », pas un pair LAN. Adopter la MAC/IP réelle
         #     sur le nœud local au lieu de créer un appareil fantôme qui
-        #     porterait le nom sanitisé (« MoneyLisa » sans « $ »).
+        #     porterait le nom sanitisé (« Alexs-MacBook » sans apostrophe).
         local = nodes.get("local")
         if local is not None:
             local["mac"] = device.mac or local.get("mac")
@@ -2184,8 +2186,11 @@ def _start_capture() -> None:
                 _sniffer.set_attribution_probe(ebpf)
                 logger.info("eBPF connect probe active")
         threading.Thread(target=_sniffer.start, daemon=True).start()
-    _scanner = ARPScanner(callback=on_device, interval=30)
-    threading.Thread(target=_scanner.start, daemon=True).start()
+    if demo.enabled():
+        _scanner = None
+    else:
+        _scanner = ARPScanner(callback=on_device, interval=30)
+        threading.Thread(target=_scanner.start, daemon=True).start()
     _capturing = True
     logger.info("capture started (ports=%s)", _port_filter or "all")
 
@@ -2474,10 +2479,10 @@ async def _startup() -> None:
 
     nodes["local"] = {
         # EN: "local" node = this machine, labeled with its real hostname
-        #     ("MoneyLia") — users recognize their own device name better
+        #     ("Alexs-MacBook") — users recognize their own device name better
         #     than a generic "This Device". Falls back to the i18n key.
         # FR: Le nœud « local » = cette machine, étiquetée avec son vrai nom
-        #     d'hôte (« MoneyLia ») — l'utilisateur reconnaît mieux le nom
+        #     d'hôte (« Alexs-MacBook ») — l'utilisateur reconnaît mieux le nom
         #     de son appareil qu'un « Cet appareil » générique. Retombe sur
         #     la clé i18n.
         "id": "local", "label": _local_hostname(), "label_key": "node_local",

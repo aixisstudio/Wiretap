@@ -46,7 +46,7 @@ EXTERNAL_HOSTS = [
 # FR: Faux voisins LAN — les revendications de nom mDNS rendent le périmètre lisible.
 LAN_DEVICES = [
     ("192.168.1.1", "router.local"),
-    ("192.168.1.42", "iPhone-MoneyLisa.local"),
+    ("192.168.1.42", "iPhone-Alex.local"),
     ("192.168.1.33", "HomePod-Cuisine.local"),
     ("192.168.1.57", "MacBook-Air.local"),
     ("192.168.1.88", "TV-Salon.local"),
@@ -84,6 +84,10 @@ class DemoFeeder(threading.Thread):
         callback paquets. S'arrête avec le processus (daemon),
         ~10-40 pkt/s — assez pour animer graphe, sparkline et alertes.
     """
+
+    # EN: Same read-only attributes the API reads from PacketSniffer.
+    # FR: Mêmes attributs en lecture seule que l'API lit sur PacketSniffer.
+    iface = "demo"
 
     def __init__(self, callback):
         super().__init__(daemon=True)

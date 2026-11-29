@@ -4,7 +4,7 @@
 
 **知道数据离开时你是否在场的防火墙。**
 
-[English](README.md#english) | [Français](README.md#français) | [Español](README.es.md) | [Deutsch](README.de.md) | [Русский](README.ru.md) | [日本語](README.ja.md) | [Português](README.pt-BR.md) | **中文**
+[English](README.md) | [Français](README.fr.mdçais) | [Español](README.es.md) | [Deutsch](README.de.md) | [Русский](README.ru.md) | [日本語](README.ja.md) | [Português](README.pt-BR.md) | **中文**
 
 ⭐ **如果 Wiretap 对你有帮助，一颗 Star 意义重大！** ⭐
 
