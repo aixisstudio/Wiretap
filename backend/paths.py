@@ -98,6 +98,36 @@ def chown_tree(root: Path) -> None:
         pass
 
 
+def _migrate_legacy_snitch_dir(d: Path) -> None:
+    """
+    EN: Pre-rename installs (Snitch <= 1.6.4) kept their database, config and
+        token in the Snitch-flavoured platform dir. On the first Wiretap
+        launch, adopt that directory wholesale (rename, same volume) so the
+        user's history survives the rename — but never overwrite an existing
+        Wiretap dir, and stay silent on any failure (a fresh dir is a
+        acceptable fallback, never a crash at startup).
+    FR: Les installs d'avant renommage (Snitch <= 1.6.4) gardaient base,
+        config et jeton dans le dossier plateforme estampillé Snitch. Au
+        premier lancement de Wiretap, adopter ce dossier en bloc (renommage,
+        même volume) pour que l'historique survive au renommage — sans
+        jamais écraser un dossier Wiretap existant, et en silence en cas
+        d'échec (un dossier neuf est un repli acceptable, jamais un crash).
+    """
+    if d.exists() or os.environ.get("WIRETAP_DATA_DIR"):
+        return
+    if sys.platform == "win32":
+        legacy = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "Snitch"
+    elif sys.platform == "darwin":
+        legacy = Path.home() / "Library" / "Application Support" / "Snitch"
+    else:
+        legacy = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "snitch"
+    try:
+        if legacy.is_dir():
+            legacy.rename(d)
+    except OSError:
+        pass
+
+
 def data_dir() -> Path:
     """
     EN: Resolve (and create) the writable data directory.
@@ -113,6 +143,7 @@ def data_dir() -> Path:
             d = Path.home() / "Library" / "Application Support" / "Wiretap"
         else:
             d = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "wiretap"
+        _migrate_legacy_snitch_dir(d)
     else:
         d = Path(__file__).parent.parent / "data"
     d.mkdir(parents=True, exist_ok=True)
