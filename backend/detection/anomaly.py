@@ -669,6 +669,12 @@ class AnomalyDetector:
         #     compteurs d'apps différentes.
         key = remote_ip if pkt.direction == "in" else f"local:{proc or 'unknown'}"
         now = time.time()
+        # EN: Bound the tracker — keys are attacker-controlled (spoofed source
+        #     IPs). At cap, evict the oldest entry before inserting a new one.
+        # FR: Borner le suivi — les clés sont contrôlées par l'attaquant (IPs
+        #     source usurpées). Au plafond, évincer la plus ancienne entrée.
+        if key not in self._scan_events and len(self._scan_events) >= MAX_TRACKED_IPS:
+            self._scan_events.pop(next(iter(self._scan_events)))
         dq = self._scan_events[key]
         dq.append((now, remote_port))
         cutoff = now - SCAN_WINDOW_S
@@ -781,6 +787,10 @@ class AnomalyDetector:
             dq.popleft()
         window_bytes = sum(s for _, s in dq)
 
+        # EN: Same bound as _byte_window — keys are attacker-controlled.
+        # FR: Même borne que _byte_window — clés contrôlées par l'attaquant.
+        if remote_ip not in self._byte_baseline and len(self._byte_baseline) >= MAX_TRACKED_IPS:
+            self._byte_baseline.pop(next(iter(self._byte_baseline)))
         baseline = self._byte_baseline[remote_ip]
         base_med = sorted(baseline)[len(baseline) // 2] if len(baseline) >= 3 else 0
 

@@ -1476,6 +1476,8 @@ def _process_batch(packets: list[Packet]) -> None:
                 #     compressé/chiffré sur socket en clair.
                 if ent >= 4.7 and len(head) >= 48:
                     _entropy_cooldown[remote_ip] = now_s
+                    if len(_entropy_cooldown) >= 4096:
+                        _entropy_cooldown.pop(next(iter(_entropy_cooldown)))
                     a = Alert(
                         type="HIGH_ENTROPY", severity="info",
                         message=f"High-entropy payload on cleartext channel "
