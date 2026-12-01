@@ -4,6 +4,31 @@
 
 All notable changes to Wiretap. / Toutes les modifications notables de Wiretap.
 
+## [1.10.0] — security patch, project rename & deep-signals rounds 3-4
+
+### Security / Sécurité
+
+- EN: **Memory-exhaustion DoS fixed** (GHSA-cxcw-m6jp-fxqw, CWE-400,
+  reported by @lml20000827) — the per-source-IP tracking tables
+  `_scan_events` and `_byte_baseline` in `detection/anomaly.py` and
+  `_entropy_cooldown` in `api/main.py` grew without bound on
+  attacker-controlled keys: a flood of spoofed source IPs (trivially
+  crafted in Scapy) inserted one permanent entry per address until the
+  root-running sniffer was OOM-killed, silently disabling monitoring.
+  All three are now capped with evict-oldest-inserted, consistent with
+  the pre-existing bounds on their sibling tables. Regression tests in
+  `tests/test_memory_bounds.py`.
+  FR: **DoS par épuisement mémoire corrigé** — les tables de suivi par
+  IP source grandissaient sans borne sur des clés contrôlées par
+  l'attaquant jusqu'au OOM-kill du sniffer. Désormais plafonnées avec
+  éviction de la plus ancienne insertion ; tests de régression ajoutés.
+- EN: **Path hardening in blast-radius** + purge of a committed mkdocs
+  build output; **dead URLhaus dnsfw preset** replaced with the keyless
+  NetAPI domain list.
+  FR: durcissement des chemins dans blast-radius, preset dnsfw URLhaus
+  mort remplacé.
+
+
 The format follows [Keep a Changelog](https://keepachangelog.com/) — EN/FR.
 
 ### Added — time-travel (round 4)
@@ -35,56 +60,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) — EN/FR.
 - Killchain families extended: `persistence`, `metabolism` — a supply-chain
   install + persistence + metabolism drift now correlates as one incident.
 
-## [1.9.0] — "deep signals" release
-
-### Added — deep signals, round 2
-- **Flow DNA** (`flowdna.py`): per-process network metabolism profiles — flow
-  density, burst sizes, rhythm, out:in ratio, destination entropy — learned
-  silently for 30 flows, then scored in non-overlapping windows. Multi-feature
-  drift (2+ independent features past threshold) emits `FLOW_DRIFT`: "the
-  binary is the same but the behavior is not". Explainable alerts ("rhythm
-  collapsed 4.2x"), one-click re-baseline. Compromised apps betray themselves
-  by metabolism, not name.
-- **MCP governance** (`mcpwatch.py`): risk audit of every MCP server declared
-  in Cursor / Claude (Desktop + Code incl. per-project nesting) / Windsurf /
-  Zed / VS Code / Devin CLI configs. Scores download-and-run launchers
-  (npx/uvx), unscoped filesystem access, shell/browser capabilities, secrets
-  passed in env (shape-only, values never leave). Verified on a real machine:
-  12 servers found and scored.
-- Endpoints: `GET /flowdna`, `POST /flowdna/rebaseline|dismiss`, `GET /mcp/audit`.
-- Fixed latent cooldown logic bug in presence/flowdna alert dedup.
-
-## [1.8.0] — "full-spectrum" security update
-
-### Added — the deep signals (v1.8.x innovation series)
-
-- **Presence-correlated exfiltration detection**: no security tool on earth crosses network flows with human input activity. Wiretap now reads OS input-idle time (zero privileges) and grades every sensitive outbound flow — data leaving while you type is you, data leaving while you are away is something else acting in your name. UNATTENDED_EXFIL critical alert.
-- **Tamper-evident forensic log**: every alert hash-chained to the previous one (transparency-log construction). An attacker wiping or editing past alerts breaks the chain — deletion itself becomes evidence. Offline verification at /forensic/verify, pinnable chain head.
-- **Process-lineage verdicts**: `browser -> sh -> curl -> evil.bin` tells the story a bare process name hides. Ancestry scoring with explainable evidence sentences, LINEAGE_SUSPECT critical alerts.
-- **Kill-chain correlator**: cross-detector sliding-window correlation — 3 distinct detector families on the same entity inside 15 minutes is not noise, it is an active incident. Feeds the auto-response engine.
-- **System DNS integration**: one-click apply/revert of system DNS configuration per platform, snapshot-first safety.
-
-### Added — the post-AI security stack nobody else has
-
-- **AI traffic governance** (`aiwatch`): per-(service, process) byte accounting for 21 AI providers, SHADOW_AI first-contact alerts, AI_UPLOAD_SPIKE mass-export detection, MCP server watch. Metadata only, never payload content.
-- **Secrets egress watch** (`secretwatch`): local DLP — harvests your API keys/tokens from env vars and dotfiles (values stay in RAM, alerts carry salted shapes only). SECRET_PLAINTEXT_LEAK when a key crosses the wire in cleartext; AI_SECRET_EXPOSURE when a process holding your secrets talks to an AI provider.
-- **Supply-chain install watch** (`supplychain`): registry allowlist enforcement for npm/pip/cargo/etc + POSTINSTALL_NET critical alert when a never-before-seen process networks within minutes of install activity.
-- **Natural-language queries** (`/ask`): "did anything talk to Russia this week?" — deterministic answers from SQLite, never hallucinated.
-- **Ransomware canaries** (`canary`): planted tripwire files in user dirs, hash-polled — modification/deletion = mass encryption in progress.
-- **LAN honeyports** (`honeyports`): passive listeners on 23/445/3389/5900 — any connection is scanning or lateral movement by construction.
-- **Automatic response** (`autorespond`): opt-in actions on critical alerts — firewall lockdown and/or process suspension. Detection that acts, not a camera filming a burglary.
-
-### Added — mainstream prevention (catching up with Portmaster/Little Snitch)
-
-- **DNS firewall** (`dnsfw`): filtering DNS proxy with encrypted DoH upstream, curated blocklists (ads/trackers/malware/phishing), whitelist escape hatch.
-- **Network-aware profiles** (`netprofile`): automatic firewall profile switching per Wi-Fi SSID/BSSID or gateway fingerprint.
-- **Shareable privacy digest** (`digest`): self-contained HTML card of what your computer actually did — now with AI provider attribution.
-
-### Changed
-
-- Plaintext HTTP capture head widened to 256B for the secrets egress watch (still transient, never stored).
-
-## [Unreleased]
 
 ### Changed / Modifié
 
@@ -153,6 +128,56 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) — EN/FR.
   (et les équivalents clairs) tombaient à ~2,5–4:1 aux tailles 9–10px
   des listes ; remontés à ≈4,5–5,5:1, et le microtexte du flux de
   paquets passe de 9px à 10px. Signalé par un utilisateur TabNews.
+
+
+## [1.9.0] — "deep signals" release
+
+### Added — deep signals, round 2
+- **Flow DNA** (`flowdna.py`): per-process network metabolism profiles — flow
+  density, burst sizes, rhythm, out:in ratio, destination entropy — learned
+  silently for 30 flows, then scored in non-overlapping windows. Multi-feature
+  drift (2+ independent features past threshold) emits `FLOW_DRIFT`: "the
+  binary is the same but the behavior is not". Explainable alerts ("rhythm
+  collapsed 4.2x"), one-click re-baseline. Compromised apps betray themselves
+  by metabolism, not name.
+- **MCP governance** (`mcpwatch.py`): risk audit of every MCP server declared
+  in Cursor / Claude (Desktop + Code incl. per-project nesting) / Windsurf /
+  Zed / VS Code / Devin CLI configs. Scores download-and-run launchers
+  (npx/uvx), unscoped filesystem access, shell/browser capabilities, secrets
+  passed in env (shape-only, values never leave). Verified on a real machine:
+  12 servers found and scored.
+- Endpoints: `GET /flowdna`, `POST /flowdna/rebaseline|dismiss`, `GET /mcp/audit`.
+- Fixed latent cooldown logic bug in presence/flowdna alert dedup.
+
+## [1.8.0] — "full-spectrum" security update
+
+### Added — the deep signals (v1.8.x innovation series)
+
+- **Presence-correlated exfiltration detection**: no security tool on earth crosses network flows with human input activity. Wiretap now reads OS input-idle time (zero privileges) and grades every sensitive outbound flow — data leaving while you type is you, data leaving while you are away is something else acting in your name. UNATTENDED_EXFIL critical alert.
+- **Tamper-evident forensic log**: every alert hash-chained to the previous one (transparency-log construction). An attacker wiping or editing past alerts breaks the chain — deletion itself becomes evidence. Offline verification at /forensic/verify, pinnable chain head.
+- **Process-lineage verdicts**: `browser -> sh -> curl -> evil.bin` tells the story a bare process name hides. Ancestry scoring with explainable evidence sentences, LINEAGE_SUSPECT critical alerts.
+- **Kill-chain correlator**: cross-detector sliding-window correlation — 3 distinct detector families on the same entity inside 15 minutes is not noise, it is an active incident. Feeds the auto-response engine.
+- **System DNS integration**: one-click apply/revert of system DNS configuration per platform, snapshot-first safety.
+
+### Added — the post-AI security stack nobody else has
+
+- **AI traffic governance** (`aiwatch`): per-(service, process) byte accounting for 21 AI providers, SHADOW_AI first-contact alerts, AI_UPLOAD_SPIKE mass-export detection, MCP server watch. Metadata only, never payload content.
+- **Secrets egress watch** (`secretwatch`): local DLP — harvests your API keys/tokens from env vars and dotfiles (values stay in RAM, alerts carry salted shapes only). SECRET_PLAINTEXT_LEAK when a key crosses the wire in cleartext; AI_SECRET_EXPOSURE when a process holding your secrets talks to an AI provider.
+- **Supply-chain install watch** (`supplychain`): registry allowlist enforcement for npm/pip/cargo/etc + POSTINSTALL_NET critical alert when a never-before-seen process networks within minutes of install activity.
+- **Natural-language queries** (`/ask`): "did anything talk to Russia this week?" — deterministic answers from SQLite, never hallucinated.
+- **Ransomware canaries** (`canary`): planted tripwire files in user dirs, hash-polled — modification/deletion = mass encryption in progress.
+- **LAN honeyports** (`honeyports`): passive listeners on 23/445/3389/5900 — any connection is scanning or lateral movement by construction.
+- **Automatic response** (`autorespond`): opt-in actions on critical alerts — firewall lockdown and/or process suspension. Detection that acts, not a camera filming a burglary.
+
+### Added — mainstream prevention (catching up with Portmaster/Little Snitch)
+
+- **DNS firewall** (`dnsfw`): filtering DNS proxy with encrypted DoH upstream, curated blocklists (ads/trackers/malware/phishing), whitelist escape hatch.
+- **Network-aware profiles** (`netprofile`): automatic firewall profile switching per Wi-Fi SSID/BSSID or gateway fingerprint.
+- **Shareable privacy digest** (`digest`): self-contained HTML card of what your computer actually did — now with AI provider attribution.
+
+### Changed
+
+- Plaintext HTTP capture head widened to 256B for the secrets egress watch (still transient, never stored).
 
 ## [1.6.4] — 2026-10-23 — security & efficiency hardening / durcissement sécurité & efficacité
 
