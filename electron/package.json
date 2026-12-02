@@ -1,7 +1,7 @@
 {
   "name": "wiretap",
   "version": "1.10.0",
-  "description": "Wiretap \u2014 application firewall and real-time network monitor / pare-feu applicatif et moniteur r\u00e9seau en temps r\u00e9el",
+  "description": "Wiretap — application firewall and real-time network monitor / pare-feu applicatif et moniteur réseau en temps réel",
   "main": "main.js",
   "license": "AGPL-3.0-or-later",
   "scripts": {
@@ -106,6 +106,7 @@
     "electron-updater": "^6.8.11"
   },
   "overrides": {
-    "minimatch": "11.0.5"
+    "minimatch": "^11.0.7",
+    "tar": "^8.0.0"
   }
 }
