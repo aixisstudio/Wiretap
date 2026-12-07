@@ -58,6 +58,8 @@ Wiretap reads the OS input-idle time (zero privileges needed), grades sensitive 
 > **macOS first run** — Wiretap is ad-hoc signed, not notarized. The brew cask removes quarantine for you; for the manual zip: right-click → **Open**. It asks your admin password **once** (packet capture requires it, same as tcpdump/Wireshark).
 >
 > **Windows signing** — Authenticode signing via the SignPath Foundation is in progress (application submitted). Until then, SmartScreen may warn: **More info → Run anyway**.
+>
+> **Linux** — run Wiretap as your **normal user, never with sudo**: the interface needs no privilege, and running the whole app as root breaks the X11 session cookie so no window appears. Only the capture backend elevates, once per launch, through the polkit password prompt (`pkexec`; on minimal installs: `sudo apt install pkexec polkitd`). On Ubuntu 23.10+ prefer the **.deb** over the AppImage: the kernel restricts unprivileged user namespaces, which is why the AppImage may demand `--no-sandbox`.
 
 ## The deep signals — v1.9
 

@@ -53,6 +53,45 @@ const http = require('http')
 const net  = require('net')
 const fs   = require('fs')
 
+// ── Linux: root launch + X11 cookie repair / Reparation cookie X11 ──────────
+// EN: Running the WHOLE app as root (sudo -s) breaks the X11 connection:
+//     sudo does not forward XAUTHORITY, so Chromium spams "Authorization
+//     required, but no authorization protocol specified" and no window ever
+//     appears (issue #125). The supported path is a normal-user launch: the
+//     UI needs no privilege, only the capture backend elevates, once, via
+//     the polkit dialog. As a convenience, when launched through sudo we try
+//     to recover the invoking user's Xauthority file so the window appears.
+// FR: Lancer TOUTE l'app en root (sudo -s) casse la connexion X11 : sudo ne
+//     transmet pas XAUTHORITY, donc Chromium spamme « Authorization required,
+//     but no authorization protocol specified » et aucune fenetre n'apparait
+//     (issue #125). Le chemin supporte est un lancement en utilisateur
+//     normal : l'UI ne demande aucun privilege, seul le backend de capture
+//     s'eleve, une fois, via le dialogue polkit. Par commodite, quand l'app
+//     est lancee via sudo on tente de recuperer le fichier Xauthority de
+//     l'utilisateur reel pour que la fenetre apparaisse quand meme.
+;(function repairXAuthorityForRoot() {
+  if (process.platform !== 'linux') return
+  if (typeof process.getuid !== 'function' || process.getuid() !== 0) return
+  if (!process.env.DISPLAY) return
+  if (process.env.XAUTHORITY && fs.existsSync(process.env.XAUTHORITY)) return
+  const sudoUid  = parseInt(process.env.SUDO_UID || '', 10)
+  const sudoUser = process.env.SUDO_USER || ''
+  const candidates = []
+  if (sudoUser) candidates.push(`/home/${sudoUser}/.Xauthority`)
+  if (Number.isInteger(sudoUid)) {
+    candidates.push(`/run/user/${sudoUid}/.Xauthority`)
+    candidates.push(`/run/user/${sudoUid}/gdm/Xauthority`)
+    candidates.push(`/run/user/${sudoUid}/.mutter-Xauthority`)
+  }
+  const found = candidates.find(p => { try { return fs.existsSync(p) } catch { return false } })
+  if (found) {
+    process.env.XAUTHORITY = found
+    console.log(`[wiretap] root launch detected: recovered Xauthority at ${found}. Prefer running as your normal user; only the capture backend asks for elevation (polkit prompt).`)
+  } else {
+    console.warn('[wiretap] running the app as root cannot open your X session: the X11 auth cookie is not forwarded by sudo. Run Wiretap as your normal user instead; the interface needs no privilege, only the capture backend elevates once via the polkit dialog. If you must run as root, first run "xhost +SI:localuser:root" as your normal user.')
+  }
+})()
+
 // ── Paths / Chemins ──────────────────────────────────────────────────────────
 // EN: In dev, resources resolve against the repo root; in packaged builds they
 //     live inside process.resourcesPath.
