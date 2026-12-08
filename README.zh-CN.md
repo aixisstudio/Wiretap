@@ -199,6 +199,8 @@ Wiretap 也可以无头模式运行用于 SOC 部署 —— 全部文件驱动�
 
 AGPL v3 —— 见 [LICENSE](LICENSE)。可自由使用、学习和修改；衍生作品必须以 AGPL v3 保持开源。
 
+Wiretap 衍生自 Ibrahima Khalilou Lahi Samb 的 [PCYBOX Orbis](https://github.com/Mister-iks/pcybox-orbis)（AGPL-3.0）。修改部分 © 2026 Wiretap contributors。
+
 ## Star 历史
 
 [![Star History Chart](https://api.star-history.com/svg?repos=aixisstudio/Wiretap&type=Date)](https://star-history.com/#aixisstudio/Wiretap&Date)

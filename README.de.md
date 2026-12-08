@@ -199,6 +199,8 @@ Schritt-für-Schritt-Anleitungen: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 AGPL v3 — siehe [LICENSE](LICENSE). Frei nutzbar, studierbar und veränderbar; abgeleitete Werke müssen unter AGPL v3 offen bleiben.
 
+Wiretap ist eine Weiterentwicklung von [PCYBOX Orbis](https://github.com/Mister-iks/pcybox-orbis) von Ibrahima Khalilou Lahi Samb (AGPL-3.0). Änderungen © 2026 Wiretap contributors.
+
 ## Star-Verlauf
 
 [![Star History Chart](https://api.star-history.com/svg?repos=aixisstudio/Wiretap&type=Date)](https://star-history.com/#aixisstudio/Wiretap&Date)

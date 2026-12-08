@@ -140,6 +140,12 @@ Security-as-Code (`wiretap.toml` overrides every setting, Ansible-ready in `depl
 
 Issues for bugs, [Discussions](https://github.com/aixisstudio/Wiretap/discussions) for ideas — see [CONTRIBUTING.md](CONTRIBUTING.md). Translations are one-file PRs: copy `frontend/src/locales/en.js`, translate, register.
 
+## License
+
+AGPL v3, see [LICENSE](LICENSE). Free to use, study, and modify. Derivative works must remain open source under AGPL v3.
+
+Wiretap is derived from [PCYBOX Orbis](https://github.com/Mister-iks/pcybox-orbis) by Ibrahima Khalilou Lahi Samb (AGPL-3.0). Modifications © 2026 Wiretap contributors.
+
 <div align="center">
 
 **If Wiretap helps you, a star means a lot.**

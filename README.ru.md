@@ -199,6 +199,8 @@ Wiretap работает и headless для SOC-развёртываний — �
 
 AGPL v3 — см. [LICENSE](LICENSE). Свободно использовать, изучать и изменять; производные должны оставаться open source под AGPL v3.
 
+Wiretap является производной работой от [PCYBOX Orbis](https://github.com/Mister-iks/pcybox-orbis) авторства Ibrahima Khalilou Lahi Samb (AGPL-3.0). Изменения © 2026 Wiretap contributors.
+
 ## История звёзд
 
 [![Star History Chart](https://api.star-history.com/svg?repos=aixisstudio/Wiretap&type=Date)](https://star-history.com/#aixisstudio/Wiretap&Date)

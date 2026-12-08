@@ -199,6 +199,8 @@ Wiretap は SOC 向けにヘッドレスでも動作します — すべてフ�
 
 AGPL v3 — [LICENSE](LICENSE) 参照。自由に使用・学習・改変可；派生物は AGPL v3 のオープンソースを維持する必要があります。
 
+Wiretap は Ibrahima Khalilou Lahi Samb の [PCYBOX Orbis](https://github.com/Mister-iks/pcybox-orbis) から派生しています (AGPL-3.0)。変更部分 © 2026 Wiretap contributors。
+
 ## スター履歴
 
 [![Star History Chart](https://api.star-history.com/svg?repos=aixisstudio/Wiretap&type=Date)](https://star-history.com/#aixisstudio/Wiretap&Date)
