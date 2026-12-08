@@ -1,6 +1,6 @@
 {
   "name": "wiretap",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": "Wiretap — application firewall and real-time network monitor / pare-feu applicatif et moniteur réseau en temps réel",
   "main": "main.js",
   "license": "AGPL-3.0-or-later",

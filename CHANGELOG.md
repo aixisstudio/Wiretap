@@ -4,6 +4,44 @@
 
 All notable changes to Wiretap. / Toutes les modifications notables de Wiretap.
 
+## [1.10.1] : linux elevation fixes
+
+### Fixed / Corrigé
+
+- EN: **AppImage elevation fixed** (issue #125, reported by @Phil353556) :
+  the backend binary lives inside the AppImage's FUSE mount, which the
+  kernel restricts to the mounting user, so pkexec could never execute it
+  as root and the capture backend silently failed to start after the
+  polkit prompt. On Linux the backend tree is now copied to
+  `~/.local/share/wiretap/runtime-backend/<version>/` on a regular
+  filesystem before elevation; copies are versioned and stale ones
+  cleaned up automatically.
+  FR: **Élévation AppImage corrigée** (issue #125, signalé par
+  @Phil353556) : le binaire backend vit dans le montage FUSE de
+  l'AppImage, réservé par le noyau à l'utilisateur qui l'a monté, donc
+  pkexec ne pouvait jamais l'exécuter en root et la capture échouait
+  silencieusement après l'invite polkit. Sous Linux l'arbre du backend
+  est désormais copié sur un filesystem normal avant élévation, avec
+  nettoyage automatique des anciennes versions.
+- EN: **X11 cookie recovery on sudo launches** : running the whole app as
+  root used to lose the Xauthority cookie, so no window ever appeared
+  and the terminal filled with EGL errors. Wiretap now recovers the real
+  user's Xauthority file automatically, or prints a clear explanation.
+  FR: **récupération du cookie X11 lors des lancements sudo** : lancer
+  l'app en root perdait le cookie Xauthority, aucune fenêtre ne
+  s'affichait. Wiretap récupère désormais le fichier Xauthority de
+  l'utilisateur réel ou affiche une explication claire.
+- EN: **CI auto-recovery** : a watcher workflow now re-runs CI jobs that
+  were cancelled by macOS runner starvation (zero steps executed);
+  real failures are never retried.
+  FR: **auto-relance CI** : un workflow surveillant relance les jobs
+  annulés par famine de runners macOS, sans jamais retenter un vrai
+  échec.
+- EN: dependency updates : httpx 0.29.0, uvicorn 0.55.0, vitest 5.1.2,
+  electron 45.5.0, lucide-react 1.84.0.
+  FR: mises à jour de dépendances : httpx 0.29.0, uvicorn 0.55.0,
+  vitest 5.1.2, electron 45.5.0, lucide-react 1.84.0.
+
 ## [1.10.0] — security patch, project rename & deep-signals rounds 3-4
 
 ### Security / Sécurité
