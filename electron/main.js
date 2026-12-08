@@ -579,6 +579,50 @@ function backendDataDir() {
  *     Tous les enfants élevés sont inaccessibles à kill() — /shutdown est
  *     le seul chemin d'arrêt (voir shutdownBackend).
  */
+// EN: AppImage + pkexec incompatibility: the backend lives inside the
+//     AppImage's FUSE mount (/tmp/.mount_*), which the kernel restricts to
+//     the mounting user: even root gets EACCES in there. pkexec therefore
+//     spawns a binary it cannot read, the child dies instantly and the UI
+//     ends on a backend timeout (issue #125). Copying the ONEDIR tree to the
+//     user's real data dir puts it on a regular filesystem that root can
+//     execute. Versioned folder + marker, stale copies cleaned up.
+// FR: Incompatibilite AppImage + pkexec: le backend vit dans le montage
+//     FUSE de l'AppImage (/tmp/.mount_*), que le noyau reserve a
+//     l'utilisateur ayant monte : meme root y mange EACCES. pkexec lance
+//     donc un binaire illisible, l'enfant meurt instantanement et l'UI finit
+//     en timeout backend (issue #125). Copier l'arbre ONEDIR dans le vrai
+//     dossier de donnees utilisateur le place sur un filesystem normal que
+//     root peut executer. Dossier versionne + marqueur, vieilles copies
+//     nettoyees.
+function appImageBackendCopy() {
+  try {
+    const version  = app.getVersion()
+    const runtime  = path.join(backendDataDir(), 'runtime-backend', version)
+    const marker   = path.join(runtime, '.copy-complete')
+    const exeCopy  = path.join(runtime, 'wiretap-backend', backendName)
+    if (fs.existsSync(marker) && fs.existsSync(exeCopy)) return exeCopy
+    const srcDir = path.dirname(backendExe)
+    fs.mkdirSync(runtime, { recursive: true })
+    fs.rmSync(path.join(runtime, 'wiretap-backend'), { recursive: true, force: true })
+    fs.cpSync(srcDir, path.join(runtime, 'wiretap-backend'), { recursive: true })
+    // EN: marker written LAST: a crash mid-copy never validates a partial tree
+    // FR: marqueur ecrit en DERNIER: un crash en pleine copie ne valide jamais un arbre partiel
+    fs.writeFileSync(marker, version)
+    // EN: garbage-collect copies from previous versions
+    // FR: ramasse-miettes des copies des versions precedentes
+    try {
+      for (const entry of fs.readdirSync(path.dirname(runtime))) {
+        if (entry !== version) fs.rmSync(path.join(path.dirname(runtime), entry), { recursive: true, force: true })
+      }
+    } catch { /* best effort / meilleur effort */ }
+    log.warn('appimage: backend copied to regular filesystem for pkexec elevation')
+    return exeCopy
+  } catch (err) {
+    log.warn(`appimage: backend copy failed, elevation may not work: ${err.message}`)
+    return backendExe
+  }
+}
+
 function launchBackendElevated() {
   const dataDir = backendDataDir()
   fs.mkdirSync(dataDir, { recursive: true })
@@ -666,9 +710,16 @@ function launchBackendElevated() {
       `WIRETAP_OWNER_GID=${process.getgid()}`,
     ]
     if (!tokenFileWritten) envArgs.push(`WIRETAP_TOKEN=${API_TOKEN}`)
+    // EN: Inside an AppImage the binary sits in the FUSE mount: root cannot
+    //     read it, so elevate the filesystem copy instead (see above).
+    // FR: Dans une AppImage le binaire est dans le montage FUSE: root ne
+    //     peut pas le lire, donc on eleve la copie filesystem (voir ci-dessus).
+    const linuxBackendExe = (process.env.APPIMAGE || backendExe.includes('/.mount_'))
+      ? appImageBackendCopy()
+      : backendExe
     backendProc = spawn(pkexecBin, [
       'env', ...envArgs,
-      backendExe, '--port', String(backendPort),
+      linuxBackendExe, '--port', String(backendPort),
     ], { stdio: 'ignore' })
   }
   backendElevated = true
