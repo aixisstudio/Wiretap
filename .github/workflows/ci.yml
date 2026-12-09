@@ -327,7 +327,7 @@ jobs:
       # FR: QEMU enregistre les handlers binfmt arm64 pour que le meme
       #     Dockerfile produise linux/arm64 sur le runner amd64 (Raspberry
       #     Pi, DGX Spark, serveurs ARM - issues #126 et discussion #118).
-      - uses: docker/setup-qemu-action@e81a89b1ebf7a7f6138952f0e2b54e4e51c7447b # v3
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:
           platforms: arm64
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
