@@ -321,6 +321,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # EN: QEMU registers arm64 binfmt handlers so the same Dockerfile can
+      #     produce linux/arm64 on the amd64 runner (Raspberry Pi, DGX
+      #     Spark, ARM servers - issues #126 and discussion #118).
+      # FR: QEMU enregistre les handlers binfmt arm64 pour que le meme
+      #     Dockerfile produise linux/arm64 sur le runner amd64 (Raspberry
+      #     Pi, DGX Spark, serveurs ARM - issues #126 et discussion #118).
+      - uses: docker/setup-qemu-action@e81a89b1ebf7a7f6138952f0e2b54e4e51c7447b # v3
+        with:
+          platforms: arm64
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Login to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -333,6 +342,7 @@ jobs:
         with:
           context: .
           push: true
+          platforms: linux/amd64,linux/arm64
           tags: |
             ghcr.io/${{ github.repository_owner }}/wiretap:latest
             ghcr.io/${{ github.repository_owner }}/wiretap:${{ github.ref_name }}
