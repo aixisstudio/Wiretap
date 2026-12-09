@@ -230,6 +230,14 @@ export function AlertPanel({ alerts, onClose, onIgnore }) {
   const warningCount  = alerts.filter(a => a.severity === 'warning').length
   const criticalCount = alerts.filter(a => a.severity === 'critical').length
   const infoCount     = alerts.filter(a => a.severity === 'info').length
+  // EN: Severity filter toggled by the header badges (Phil's suggestion,
+  //     discussion #127): click a severity chip to see only those alerts,
+  //     click again to unfilter.
+  // FR: Filtre de sévérité basculé par les badges d'en-tête (suggestion de
+  //     Phil, discussion #127) : cliquer sur une pastille ne montre que ces
+  //     alertes, recliquer enlève le filtre.
+  const [sevFilter, setSevFilter] = useState(null)
+  const toggleSev = sev => setSevFilter(cur => cur === sev ? null : sev)
 
   // EN: NEW_HOST alerts are collapsed into ONE synthetic row ("N new hosts")
   //     — they flood the list otherwise. All other types stay individual.
@@ -250,6 +258,7 @@ export function AlertPanel({ alerts, onClose, onIgnore }) {
     })
   }
   rows.sort((a, b) => parseTs(b.timestamp) - parseTs(a.timestamp))
+  const visibleRows = filterAlerts(rows, sevFilter)
 
   return (
     <div style={{
@@ -267,12 +276,12 @@ export function AlertPanel({ alerts, onClose, onIgnore }) {
       }}>
         <div>
           <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{t('alerts_title')}</span>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 8 }}>{rows.length} {t('alerts_total')}</span>
+          <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 8 }}>{sevFilter ? `${visibleRows.length}/` : ''}{rows.length} {t('alerts_total')}</span>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {criticalCount > 0 && <Badge count={criticalCount} color="#ef4444" />}
-          {warningCount  > 0 && <Badge count={warningCount}  color="#f59e0b" />}
-          {infoCount     > 0 && <Badge count={infoCount}     color="#38bdf8" />}
+          {criticalCount > 0 && <Badge count={criticalCount} color="#ef4444" active={sevFilter === 'critical'} onClick={() => toggleSev('critical')} />}
+          {warningCount  > 0 && <Badge count={warningCount}  color="#f59e0b" active={sevFilter === 'warning'}  onClick={() => toggleSev('warning')} />}
+          {infoCount     > 0 && <Badge count={infoCount}     color="#38bdf8" active={sevFilter === 'info'}     onClick={() => toggleSev('info')} />}
           <button onClick={onClose} aria-label="Close alerts / Fermer les alertes" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
             <X size={16} />
           </button>
@@ -280,12 +289,12 @@ export function AlertPanel({ alerts, onClose, onIgnore }) {
       </div>
 
       <div style={{ overflowY: 'auto', flex: 1 }}>
-        {rows.length === 0 && (
+        {visibleRows.length === 0 && (
           <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
             {t('alerts_empty')}
           </div>
         )}
-        {rows.map(alert => <AlertRow key={alert.id} alert={alert} onIgnore={onIgnore} />)}
+        {visibleRows.map(alert => <AlertRow key={alert.id} alert={alert} onIgnore={onIgnore} />)}
       </div>
     </div>
   )
@@ -346,7 +355,7 @@ function AlertRow({ alert, onIgnore }) {
             )}
             {alert.details && Object.keys(alert.details).length > 0 && (
               <div style={{ marginTop: 3, fontSize: 9, color: 'var(--text-muted)', fontFamily: 'monospace' }}>
-                {Object.entries(alert.details).filter(([k, v]) => v && k !== 'blast_worst_case').map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join(' · ')}
+                {Object.entries(alert.details).filter(([k, v]) => v && k !== 'blast_worst_case').map(([k, v]) => `${k}: ${detailText(v)}`).join(' · ')}
               </div>
             )}
             {showWhy && expl && (
@@ -398,6 +407,33 @@ function AlertRow({ alert, onIgnore }) {
 }
 
 /**
+ * EN: Render one alert.details value. Primitive arrays join cleanly; objects
+ *     must JSON.stringify or they explode into "[object Object]" (the
+ *     KILLCHAIN chain field hit exactly this, discussion #127).
+ * FR: Rend une valeur de alert.details. Les tableaux de primitifs se
+ *     joignent proprement ; les objets doivent passer par JSON.stringify
+ *     sinon ils explosent en « [object Object] » (le champ chain de
+ *     KILLCHAIN tombait exactement dedans, discussion #127).
+ */
+export function detailText(v) {
+  if (Array.isArray(v)) {
+    return v.map(x => (x && typeof x === 'object') ? JSON.stringify(x) : x).join(', ')
+  }
+  if (v && typeof v === 'object') return JSON.stringify(v)
+  return String(v)
+}
+
+/**
+ * EN: Filter alert rows by severity; null keeps everything. Extracted as a
+ *     pure function so the badge-filter feature is unit-testable.
+ * FR: Filtre les lignes d'alerte par sévérité ; null conserve tout.
+ *     Extraite en fonction pure pour que le filtre par badge soit testable.
+ */
+export function filterAlerts(rows, severity) {
+  return severity ? rows.filter(a => a.severity === severity) : rows
+}
+
+/**
  * EN: Parse a backend timestamp. They are ISO 8601 with an offset
  *     ("+00:00"); only naive ones get a "Z" — "…+00:00Z" is NaN
  *     ("NaNh ago").
@@ -419,14 +455,22 @@ export function timeAgo(iso, t, now = Date.now()) {
   return t('time_hours', Math.floor(diff / 3600))
 }
 
-function Badge({ count, color }) {
+function Badge({ count, color, active, onClick }) {
   return (
-    <span style={{
-      background: color + '22', color, border: `1px solid ${color}44`,
-      borderRadius: 10, fontSize: 10, fontWeight: 700, padding: '1px 7px',
-    }}>
+    <button
+      onClick={onClick}
+      aria-pressed={active}
+      title={active ? 'Show all alerts / Tout afficher' : 'Filter to this severity / Filtrer cette sévérité'}
+      style={{
+        background: active ? color : color + '22',
+        color: active ? '#0b0f14' : color,
+        border: `1px solid ${color}${active ? '' : '44'}`,
+        boxShadow: active ? `0 0 0 2px ${color}55` : 'none',
+        borderRadius: 10, fontSize: 10, fontWeight: 700, padding: '1px 7px',
+        cursor: 'pointer',
+      }}>
       {count}
-    </span>
+    </button>
   )
 }
 
