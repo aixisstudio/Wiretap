@@ -150,6 +150,7 @@ export default {
   timeline_packets: n => `${n.toLocaleString()} пакетов`,
   timeline_alerts: n => `тревог: ${n}`,
   timeline_live: 'В эфире',
+  timeline_title: 'Хронология',
 
   // Переключатель захвата
   capture_stop: 'Стоп',

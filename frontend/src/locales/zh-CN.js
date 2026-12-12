@@ -150,6 +150,7 @@ export default {
   timeline_packets: n => `${n.toLocaleString()} 个数据包`,
   timeline_alerts: n => `${n} 个警报`,
   timeline_live: '实时',
+  timeline_title: '时间线',
 
   // 捕获开关
   capture_stop: '停止',

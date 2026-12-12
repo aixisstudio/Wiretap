@@ -21,15 +21,16 @@ import ru from './locales/ru'
 import ja from './locales/ja'
 import ptBR from './locales/pt-BR'
 import zhCN from './locales/zh-CN'
+import it from './locales/it'
 
 // EN: Registry — code → dictionary. `LANGS` drives every language picker.
 // FR: Registre — code → dictionnaire. `LANGS` pilote tous les sélecteurs.
-export const LANGS = ['en', 'fr', 'es', 'de', 'ru', 'ja', 'pt-BR', 'zh-CN']
+export const LANGS = ['en', 'fr', 'es', 'de', 'it', 'ru', 'ja', 'pt-BR', 'zh-CN']
 export const LANG_NAMES = {
-  en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch',
+  en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano',
   ru: 'Русский', ja: '日本語', 'pt-BR': 'Português', 'zh-CN': '中文',
 }
-const DICTS = { en, fr, es, de, ru, ja, 'pt-BR': ptBR, 'zh-CN': zhCN }
+const DICTS = { en, fr, es, de, it, ru, ja, 'pt-BR': ptBR, 'zh-CN': zhCN }
 
 // ── Context / Contexte ───────────────────────────────────────────────────────
 const I18nContext = createContext(null)

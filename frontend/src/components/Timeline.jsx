@@ -37,7 +37,7 @@ export default function Timeline() {
    */
   function fmtMinute(iso) {
     const d = new Date(iso + ':00Z')
-    return d.toLocaleTimeString({ en: 'en-US', fr: 'fr-FR', es: 'es-ES' }[lang] || 'en-US', { hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleTimeString({ en: 'en-US', fr: 'fr-FR', es: 'es-ES', it: 'it-IT' }[lang] || 'en-US', { hour: '2-digit', minute: '2-digit' })
   }
 
   const fetchTimeline = useCallback(() => {
@@ -175,7 +175,7 @@ export default function Timeline() {
         }}
       >
         <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1 }}>
-          Timeline
+          {t('timeline_title')}
         </span>
 
         <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
