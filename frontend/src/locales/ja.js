@@ -150,6 +150,7 @@ export default {
   timeline_packets: n => `${n.toLocaleString()} パケット`,
   timeline_alerts: n => `アラート ${n} 件`,
   timeline_live: 'ライブ',
+  timeline_title: 'タイムライン',
 
   // キャプチャ切替
   capture_stop: '停止',

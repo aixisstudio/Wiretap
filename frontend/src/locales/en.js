@@ -154,6 +154,7 @@ export default {  // Navigation
   timeline_packets: n => `${n.toLocaleString()} packets`,
   timeline_alerts: n => `${n} alert${n > 1 ? 's' : ''}`,
   timeline_live: 'Live',
+  timeline_title: 'Timeline',
 
   // Capture toggle / Bascule de capture
   capture_stop: 'Stop',

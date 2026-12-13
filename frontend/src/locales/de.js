@@ -150,6 +150,7 @@ export default {
   timeline_packets: n => `${n.toLocaleString()} Pakete`,
   timeline_alerts: n => `${n} Alarm${n > 1 ? 'e' : ''}`,
   timeline_live: 'Live',
+  timeline_title: 'Zeitleiste',
 
   // Capture toggle / Aufnahme-Schalter
   capture_stop: 'Stopp',

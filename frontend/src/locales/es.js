@@ -148,6 +148,7 @@ export default {  // Navegación
   timeline_packets: n => `${n.toLocaleString()} paquetes`,
   timeline_alerts: n => `${n} alerta${n > 1 ? 's' : ''}`,
   timeline_live: 'En directo',
+  timeline_title: 'Cronología',
 
   // Botón de captura
   capture_stop: 'Detener',
