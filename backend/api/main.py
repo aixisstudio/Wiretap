@@ -4777,10 +4777,7 @@ async def security_explain_post(body: ExplainBody) -> dict:
         when slm_enabled and the model answers (else absent).
     FR: Explication d'alerte — gabarits bilingues déterministes toujours ;
         `llm` porte la variante SLM local quand activé et joignable."""
-    rec = alert_explain.explain(body.type)
-    if rec is None:
-        raise HTTPException(404, f"no explanation for alert type {body.type!r}")
-    out = {"type": body.type.upper(), **rec}
+    out = {"type": body.type.upper(), **alert_explain.explain_or_generic(body.type)}
     loop = asyncio.get_running_loop()
     llm = await loop.run_in_executor(
         None, slm.enrich, body.type, body.detail,
@@ -4794,12 +4791,13 @@ async def security_explain_post(body: ExplainBody) -> dict:
 async def security_explain(type: str = "") -> dict:
     """EN: Plain-language, bilingual explanation for one alert type —
         deterministic templates, works fully offline (no model involved).
+        Unknown types get a generic record instead of 404 so the UI's
+        "Pourquoi?" button always shows something (discussion #127).
     FR: Explication bilingue en langage clair pour un type d'alerte —
-        gabarits déterministes, 100 % hors-ligne (aucun modèle)."""
-    rec = alert_explain.explain(type)
-    if rec is None:
-        raise HTTPException(404, f"no explanation for alert type {type!r}")
-    return {"type": type.upper(), **rec}
+        gabarits déterministes, 100 % hors-ligne (aucun modèle). Les types
+        inconnus reçoivent un enregistrement générique au lieu d'un 404 pour
+        que le bouton « Pourquoi ? » affiche toujours quelque chose."""
+    return {"type": type.upper(), **alert_explain.explain_or_generic(type)}
 
 
 @app.get("/security/audit", dependencies=_AUTH)

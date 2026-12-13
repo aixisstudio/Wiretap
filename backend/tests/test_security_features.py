@@ -475,6 +475,26 @@ def test_explain_unknown_type_returns_none():
     assert "THREAT_HIT" in _explain.all_types()
 
 
+def test_explain_or_generic_falls_back_for_undocumented_types():
+    """EN: Undocumented types (newer detectors) get a generic bilingual
+        record instead of a dead end — the "Pourquoi?" button must always
+        render something (discussion #127). Documented types still return
+        their specific template unchanged.
+    FR: Les types sans gabarit (détecteurs récents) reçoivent un
+        enregistrement générique bilingue au lieu d'un vide : le bouton
+        « Pourquoi ? » doit toujours afficher quelque chose (discussion
+        #127). Les types documentés gardent leur gabarit spécifique."""
+    rec = _explain.explain_or_generic("KILLCHAIN")
+    assert rec["generic"] is True
+    for k in ("title_en", "title_fr", "what_en", "what_fr",
+              "why_en", "why_fr"):
+        assert rec[k].strip(), f"generic.{k} empty"
+    assert len(rec["actions_en"]) == len(rec["actions_fr"]) > 0
+    specific = _explain.explain_or_generic("NEW_HOST")
+    assert "generic" not in specific
+    assert specific["title_en"] == _explain.EXPLANATIONS["NEW_HOST"]["title_en"]
+
+
 # ── WFP user-mode (Windows) / WFP user-mode ─────────────────────────────────
 
 

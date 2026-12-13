@@ -345,6 +345,7 @@ export default {
   alertmsg_NAME_MISMATCH: d => `名前/exe 不一致: ${d.process} → ${d.exe || '?'}`,
   alertmsg_MEM_RWX: d => `${d.process || `pid ${d.pid}`} の書き込み可能実行メモリ: ${d.detail || ''}`,
   alert_why: 'なぜ？',
+  alert_no_explain: 'このアラートタイプの説明文はまだありません。',
   fw_action: 'アクション',
   fw_action_block: 'ブロック',
   fw_action_sinkhole: 'シンクホール',

@@ -345,6 +345,7 @@ export default {
   alertmsg_NAME_MISMATCH: d => `名称/exe 不匹配: ${d.process} → ${d.exe || '?'}`,
   alertmsg_MEM_RWX: d => `${d.process || `pid ${d.pid}`} 中的可写可执行内存: ${d.detail || ''}`,
   alert_why: '为什么？',
+  alert_no_explain: '此告警类型尚无说明文字。',
   fw_action: '动作',
   fw_action_block: '阻断',
   fw_action_sinkhole: '黑洞',

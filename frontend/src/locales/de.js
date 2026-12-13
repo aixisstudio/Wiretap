@@ -345,6 +345,7 @@ export default {
   alertmsg_NAME_MISMATCH: d => `Name/Exe-Mismatch: ${d.process} → ${d.exe || '?'}`,
   alertmsg_MEM_RWX: d => `Beschreibbar-ausführbarer Speicher in ${d.process || `pid ${d.pid}`}: ${d.detail || ''}`,
   alert_why: 'Warum?',
+  alert_no_explain: 'Für diesen Alarmtyp gibt es noch keine Erklärung.',
   fw_action: 'Aktion',
   fw_action_block: 'Blockieren',
   fw_action_sinkhole: 'Sinkhole',

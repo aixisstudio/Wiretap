@@ -345,6 +345,7 @@ export default {  // Navigation
   alertmsg_NAME_MISMATCH: d => `Mismatch nom/exe : ${d.process} → ${d.exe || '?'}`,
   alertmsg_MEM_RWX: d => `Mémoire inscriptible-exécutable dans ${d.process || `pid ${d.pid}`} : ${d.detail || ''}`,
   alert_why: 'Pourquoi ?',
+  alert_no_explain: 'Pas encore d\'explication rédigée pour ce type d\'alerte.',
   fw_action: 'Action',
   fw_action_block: 'Bloquer',
   fw_action_sinkhole: 'Sinkhole',

@@ -345,6 +345,7 @@ export default {
   alertmsg_NAME_MISMATCH: d => `Nome/exe não conferem: ${d.process} → ${d.exe || '?'}`,
   alertmsg_MEM_RWX: d => `Memória gravável-executável em ${d.process || `pid ${d.pid}`}: ${d.detail || ''}`,
   alert_why: 'Por quê?',
+  alert_no_explain: 'Ainda não há explicação escrita para este tipo de alerta.',
   fw_action: 'Ação',
   fw_action_block: 'Bloquear',
   fw_action_sinkhole: 'Sinkhole',

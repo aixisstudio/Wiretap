@@ -345,6 +345,7 @@ export default {
   alertmsg_NAME_MISMATCH: d => `Имя/exe не совпадают: ${d.process} → ${d.exe || '?'}`,
   alertmsg_MEM_RWX: d => `Исполняемо-записываемая память в ${d.process || `pid ${d.pid}`}: ${d.detail || ''}`,
   alert_why: 'Почему?',
+  alert_no_explain: 'Письменного объяснения для этого типа оповещения пока нет.',
   fw_action: 'Действие',
   fw_action_block: 'Блокировать',
   fw_action_sinkhole: 'Sinkhole',

@@ -729,6 +729,39 @@ def explain(alert_type: str) -> dict | None:
     return EXPLANATIONS.get((alert_type or "").upper())
 
 
+def explain_or_generic(alert_type: str) -> dict:
+    """EN: Explanation for any alert type — the specific template when one
+        exists, otherwise a generic record so the UI never dead-ends on an
+        unexplained alert (the "Pourquoi?" button rendered nothing for the
+        ~25 newer detection types, reported in discussion #127). The
+        `generic` flag lets the UI tone it down if it wants to.
+    FR: Explication pour tout type d'alerte : le gabarit specifique quand il
+        existe, sinon un enregistrement generique pour que l'UI ne finisse
+        jamais sur un vide (le bouton « Pourquoi ? » n'affichait rien pour
+        les ~25 types de detection recents, signale en discussion #127).
+        Le drapeau `generic` permet a l'UI d'atténuer le ton si besoin."""
+    key = (alert_type or "").upper()
+    rec = EXPLANATIONS.get(key)
+    if rec is not None:
+        return rec
+    human = key.replace("_", " ").title() if key else "Alert"
+    return {
+        "title_en": f"{human} detection",
+        "title_fr": f"Détection {human}",
+        "what_en": f"Wiretap raised a {key} alert from one of its detection modules.",
+        "what_fr": f"Wiretap a levé une alerte {key} depuis un de ses modules de détection.",
+        "why_en": "No written explanation exists for this type yet, the details "
+                  "line above carries the concrete context (IPs, process, evidence).",
+        "why_fr": "Pas encore d'explication rédigée pour ce type ; la ligne de "
+                  "détails ci-dessus porte le contexte concret (IP, processus, preuves).",
+        "actions_en": ["Read the alert's details line for IPs, process and evidence",
+                       "If the activity is unexpected, block the IP or suspend the process"],
+        "actions_fr": ["Lire la ligne de détails de l'alerte pour IP, processus et preuves",
+                       "Si l'activité est inattendue, bloquer l'IP ou suspendre le processus"],
+        "generic": True,
+    }
+
+
 def all_types() -> list[str]:
     """EN: Alert types with an explanation — used by the audit endpoint.
     FR: Types d'alertes documentés — utilisé par l'endpoint d'audit."""

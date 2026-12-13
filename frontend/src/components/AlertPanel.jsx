@@ -191,12 +191,21 @@ function useExplanation(type, open) {
         const base = await apiBase()
         const headers = await authHeaders()
         const r = await fetch(`${base}/security/explain?type=${encodeURIComponent(type)}`, { headers })
-        if (r.ok && !cancelled) setRec(await r.json())
-      } catch { /* explanation is a nicety — failure stays silent */ }
+        if (!cancelled) setRec(r.ok ? await r.json() : { unavailable: true })
+      } catch {
+        // EN: explanation is a nicety, but a dead-looking button is a bug —
+        //     flag it so the panel shows the fallback line instead of
+        //     nothing (older backends 404 on types without a template).
+        // FR: l'explication est un bonus, mais un bouton qui semble mort est
+        //     un bug : on le signale pour afficher la ligne de repli au lieu
+        //     de rien (les anciens backends 404 sur les types sans gabarit).
+        if (!cancelled) setRec({ unavailable: true })
+      }
     })()
     return () => { cancelled = true }
   }, [open, type]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!rec) return null
+  if (rec.unavailable) return { unavailable: true }
   const pick = (k) => rec[`${k}_${lang}`] || rec[`${k}_en`]
   const actions = rec[`actions_${lang}`] || rec.actions_en || []
   return { title: pick('title'), what: pick('what'), why: pick('why'), actions }
@@ -358,7 +367,12 @@ function AlertRow({ alert, onIgnore }) {
                 {Object.entries(alert.details).filter(([k, v]) => v && k !== 'blast_worst_case').map(([k, v]) => `${k}: ${detailText(v)}`).join(' · ')}
               </div>
             )}
-            {showWhy && expl && (
+            {showWhy && expl && expl.unavailable && (
+              <div style={{ marginTop: 5, fontSize: 10, color: 'var(--text-faint)', fontStyle: 'italic' }}>
+                {t('alert_no_explain')}
+              </div>
+            )}
+            {showWhy && expl && !expl.unavailable && (
               <div style={{
                 marginTop: 5, padding: '6px 8px', fontSize: 10, lineHeight: 1.5,
                 background: 'var(--bg)', border: '1px solid var(--border)',

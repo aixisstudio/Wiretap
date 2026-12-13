@@ -349,6 +349,7 @@ export default {  // Navigation
   alertmsg_NAME_MISMATCH: d => `Nome e file eseguibile non corrispondono: ${d.process} → ${d.exe || '?'}`,
   alertmsg_MEM_RWX: d => `Memoria scrivibile ed eseguibile in ${d.process || `pid ${d.pid}`}: ${d.detail || ''}`,
   alert_why: 'Perché?',
+  alert_no_explain: 'Nessuna spiegazione scritta per questo tipo di avviso.',
   fw_action: 'Azione',
   fw_action_block: 'Blocca',
   fw_action_sinkhole: 'Devia (sinkhole)',
