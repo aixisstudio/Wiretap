@@ -12,7 +12,7 @@
  *     réel vient de `useWebSocket` ; l'état purement UI (nœud sélectionné,
  *     vue, panneaux) vit ici.
  */
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Hexagon, Globe, Wifi, Smartphone, Monitor, Cpu, ShieldCheck, Radio, Zap, HelpCircle, AlertTriangle, Square, Play, Filter, Mic, Camera, Download, ShieldOff, AppWindow, Sun, Moon } from 'lucide-react'
 import ForceGraph from './graph/ForceGraph'
 import AuroraCurtain from './components/AuroraCurtain'
@@ -49,6 +49,29 @@ export default function App() {
     () => !localStorage.getItem('wiretap_onboarded'))
   const [filter, setFilter] = useState({ text: '', category: 'all' })
   const { lang, setLang } = useT()
+
+  // EN: LAN perimeter ring color — admin-declared via WIRETAP_LOCAL_DELIMITER
+  //     (docker-compose, issue #138) or POST /settings. Fetched once at boot,
+  //     the graph falls back to its default orange when unset.
+  // FR: Couleur de l'anneau du périmètre LAN : déclarée par l'admin via
+  //     WIRETAP_LOCAL_DELIMITER (docker-compose, issue #138) ou
+  //     POST /settings. Récupérée une fois au démarrage, le graphe garde son
+  //     orange par défaut sinon.
+  const [localDelim, setLocalDelim] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const base = await apiBase()
+        const r = await fetch(`${base}/settings`, { headers: await authHeaders() })
+        if (r.ok && !cancelled) {
+          const s = (await r.json()).settings || {}
+          setLocalDelim(String(s.local_delimiter_color || ''))
+        }
+      } catch { /* cosmetic setting — keep the default ring color */ }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   // EN: Node ids → worst alert severity, info alerts EXCLUDED — a "new
   //     device seen" notice is informational, not a red alarm. The map
@@ -181,6 +204,7 @@ export default function App() {
               alertedNodes={alertedNodes}
               onNodeClick={setSelected}
               filter={filter}
+              localDelimiter={localDelim}
             />
           )}
           {view === 'map' && (

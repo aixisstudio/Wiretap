@@ -42,6 +42,10 @@ services:
       # EN: Uncomment to pin a fixed token instead of an auto-generated one.
       # FR: Décommenter pour imposer un jeton fixe plutôt qu'un jeton généré.
       # - WIRETAP_TOKEN=change-me
+      # EN: Optional LAN perimeter ring color in the graph — CSS name or #hex
+      #     (issue #138). FR: Couleur optionnelle de l'anneau du périmètre
+      #     LAN dans le graphe : nom CSS ou #hex (issue #138).
+      # - WIRETAP_LOCAL_DELIMITER=green
       # EN: NO online geolocation exists — the app never sends your IPs
       #     anywhere. Drop an .mmdb in data/geo/ for fully-offline lookups.
       # FR: AUCUNE géolocalisation en ligne — l'app n'envoie jamais vos IP.

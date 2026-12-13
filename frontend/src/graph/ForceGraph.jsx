@@ -49,10 +49,21 @@ const nodeLabel = (d, disp) => {
 
 const radius = d => d.id === 'local' ? 22 : d.category === 'lan_device' ? 18 : 13
 
-export default function ForceGraph({ nodes, edges, lanDevices, alertedNodes = new Set(), onNodeClick, filter }) {
+// EN: WIRETAP_LOCAL_DELIMITER setting validator — CSS color names, #rgb,
+//     #rrggbb, rgb()/rgba() only. Anything else falls back to the default
+//     orange so a malformed value can never inject markup or attributes.
+// FR: Validateur du réglage WIRETAP_LOCAL_DELIMITER : noms de couleurs CSS,
+//     #rgb, #rrggbb, rgb()/rgba() uniquement. Tout le reste retombe sur
+//     l'orange par défaut pour qu'une valeur malformée ne puisse jamais
+//     injecter de balise ou d'attribut.
+const DELIM_RE = /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{2,20}|rgba?\(\s*[0-9]{1,3}\s*,\s*[0-9]{1,3}\s*,\s*[0-9]{1,3}\s*(,\s*[0-9.]{1,4}\s*)?\))$/
+const delimColor = v => (typeof v === 'string' && DELIM_RE.test(v.trim())) ? v.trim() : '#f97316'
+
+export default function ForceGraph({ nodes, edges, lanDevices, alertedNodes = new Set(), onNodeClick, filter, localDelimiter = '' }) {
   const svgRef   = useRef(null)
   const gRef     = useRef(null)   // EN: root <g> (zoom target) / FR: <g> racine (cible du zoom)
   const perimG   = useRef(null)   // EN: <g> layer for the LAN perimeter ring / FR: calque <g> du périmètre LAN
+  const delimRef = useRef('#f97316')  // EN: LAN ring color, live-updatable / FR: couleur de l'anneau LAN, modifiable à chaud
   const linkG    = useRef(null)   // EN: <g> layer for edges / FR: calque <g> des arêtes
   const labelG   = useRef(null)   // EN: <g> layer for edge labels / FR: calque <g> des étiquettes d'arêtes
   const nodeG    = useRef(null)   // EN: <g> layer for nodes / FR: calque <g> des nœuds
@@ -80,6 +91,20 @@ export default function ForceGraph({ nodes, edges, lanDevices, alertedNodes = ne
   // EN: Always-latest data for effects that don't rebuild the sim.
   // FR: Données toujours à jour pour les effets qui ne reconstruisent pas la sim.
   dataRef.current = { nodes, edges, lanDevices }
+
+  // EN: Repaint the LAN ring in place when the delimiter color arrives or
+  //     changes — no full rebuild needed for a cosmetic switch.
+  // FR: Repeindre l'anneau LAN sur place quand la couleur de délimitation
+  //     arrive ou change : pas de reconstruction complète pour un
+  //     changement cosmétique.
+  useEffect(() => {
+    delimRef.current = delimColor(localDelimiter)
+    const c = delimRef.current
+    perimG.current?.select('circle')
+      ?.style('fill', c).style('stroke', c)
+    perimG.current?.select('text')
+      ?.style('fill', c)
+  }, [localDelimiter])
   clickRef.current = onNodeClick
 
   /**
@@ -281,10 +306,11 @@ export default function ForceGraph({ nodes, edges, lanDevices, alertedNodes = ne
       const cy = local?.y ?? height / 2
       const pr = ringInner + 55
       perimG.current.selectAll('*').remove()
+      const dc = delimRef.current
       perimG.current.append('circle')
         .attr('cx', cx).attr('cy', cy).attr('r', pr)
-        .style('fill', '#f97316').style('fill-opacity', 0.03)
-        .style('stroke', '#f97316').style('stroke-opacity', 0.4)
+        .style('fill', dc).style('fill-opacity', 0.03)
+        .style('stroke', dc).style('stroke-opacity', 0.4)
         .style('stroke-width', 1.2).attr('stroke-dasharray', '5,7')
         .attr('pointer-events', 'none')
       perimG.current.append('text')
@@ -292,7 +318,7 @@ export default function ForceGraph({ nodes, edges, lanDevices, alertedNodes = ne
         .attr('text-anchor', 'middle')
         .attr('font-size', 10).attr('font-weight', 700)
         .attr('letter-spacing', 3)
-        .style('fill', '#f97316').style('fill-opacity', 0.75)
+        .style('fill', dc).style('fill-opacity', 0.75)
         .attr('pointer-events', 'none')
         .text(tRef.current('perim_lan'))
     }

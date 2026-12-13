@@ -2279,6 +2279,18 @@ def _load_settings() -> None:
     except Exception as e:                              # noqa: BLE001
         logger.warning("config file apply failed: %s", e)
     db.init_forensic_chain()          # EN: resume tamper-evident chain / FR: reprendre la chaîne inviolable
+    # EN: docker-compose / env override for the LAN perimeter ring color
+    #     (issue #138) — seeded into settings so the UI reads it through
+    #     GET /settings like every other preference. Env re-wins each boot,
+    #     which is the expected semantics for declarative deployments.
+    # FR: Override env / docker-compose pour la couleur de l'anneau du
+    #     périmètre LAN (issue #138) : semé dans les réglages pour que l'UI
+    #     le lise via GET /settings comme toute autre préférence. L'env
+    #     regagne à chaque démarrage, la sémantique attendue d'un
+    #     déploiement déclaratif.
+    delim = os.environ.get("WIRETAP_LOCAL_DELIMITER")
+    if delim:
+        db.set_setting("local_delimiter_color", delim)
     _port_filter = db.get_setting("ports", []) or []
     _excluded_processes = set(db.get_setting("excluded_processes", []) or [])
     _whitelisted_ips = set(db.get_setting("whitelisted_ips", []) or [])
