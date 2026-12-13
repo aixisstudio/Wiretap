@@ -208,6 +208,8 @@ export default {  // Navigation
   score_warnings: n => `${n} warnings`,
   score_https_ratio: pct => `${pct}% HTTPS traffic`,
   score_no_trackers: 'No trackers detected',
+  privacy_filter_graph: 'Show in graph',
+  privacy_more_hosts: n => `+${n} more`,
 
   // Settings / Réglages
   settings_title: 'Settings',

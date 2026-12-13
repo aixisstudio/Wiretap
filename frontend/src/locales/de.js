@@ -204,6 +204,8 @@ export default {
   score_warnings: n => `${n} Warnungen`,
   score_https_ratio: pct => `${pct}% HTTPS-Verkehr`,
   score_no_trackers: 'Keine Tracker erkannt',
+  privacy_filter_graph: 'Im Graphen anzeigen',
+  privacy_more_hosts: n => `+${n} weitere`,
 
   // Settings / Einstellungen
   settings_title: 'Einstellungen',

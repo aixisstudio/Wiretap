@@ -56,12 +56,27 @@ export function computePrivacyScore(nodes, alerts) {
   let score = 100
   const factors = []
 
+  // EN: Clickable rows need the underlying evidence — nodes or alerts —
+  //     attached to each factor (issue #137). `filterCat` names a graph
+  //     filter category when one applies ("tracking", "alerted").
+  // FR: Les lignes cliquables ont besoin des preuves sous-jacentes, nœuds
+  //     ou alertes, attachées à chaque facteur (issue #137). `filterCat`
+  //     nomme la catégorie de filtre du graphe quand elle s'applique.
+  const nodeDetail = list => list.map(n => ({
+    id: n.id, ip: n.ip, label: n.label, org: n.org,
+    country: n.country, bytes: n.bytes || 0, category: n.category,
+  }))
+  const alertDetail = list => list.map(a => ({
+    type: a.type, severity: a.severity, ip: a.ip || a.dst,
+    process: a.process, detail: a.detail, ts: a.ts,
+  }))
+
   // EN: Each tracker contacted costs 4 points (cap −28).
   // FR: Chaque tracker contacté coûte 4 points (plafond −28).
   if (trackerNodes.length > 0) {
     const p = Math.min(trackerNodes.length * 4, 28)
     score -= p
-    factors.push({ icon: 'radio', key: 'score_trackers', args: [trackerNodes.length], penalty: p, bad: true })
+    factors.push({ icon: 'radio', key: 'score_trackers', args: [trackerNodes.length], penalty: p, bad: true, filterCat: 'tracking', detail: nodeDetail(trackerNodes) })
   }
 
   // EN: A high share of tracker traffic is worse than a high count.
@@ -71,7 +86,7 @@ export function computePrivacyScore(nodes, alerts) {
     if (pct > 3) {
       const p = Math.min(Math.floor(pct / 3), 15)
       score -= p
-      factors.push({ icon: 'bar-chart', key: 'score_tracker_traffic', args: [pct.toFixed(0)], penalty: p, bad: true })
+      factors.push({ icon: 'bar-chart', key: 'score_tracker_traffic', args: [pct.toFixed(0)], penalty: p, bad: true, filterCat: 'tracking', detail: nodeDetail(trackerNodes) })
     }
   }
 
@@ -81,7 +96,7 @@ export function computePrivacyScore(nodes, alerts) {
     const extra = adOrgNodes.length - trackerNodes.length
     const p = Math.min(extra * 3, 12)
     score -= p
-    factors.push({ icon: 'target', key: 'score_ad_networks', args: [adOrgNodes.length], penalty: p, bad: true })
+    factors.push({ icon: 'target', key: 'score_ad_networks', args: [adOrgNodes.length], penalty: p, bad: true, detail: nodeDetail(adOrgNodes) })
   }
 
   // EN: Beaconing is a strong C2 signal — heavy penalty.
@@ -89,25 +104,25 @@ export function computePrivacyScore(nodes, alerts) {
   if (beaconCount > 0) {
     const p = Math.min(beaconCount * 12, 24)
     score -= p
-    factors.push({ icon: 'activity', key: 'score_beacons', args: [beaconCount], penalty: p, bad: true })
+    factors.push({ icon: 'activity', key: 'score_beacons', args: [beaconCount], penalty: p, bad: true, filterCat: 'alerted', detail: alertDetail(alerts.filter(a => a.type === 'BEACON')) })
   }
 
   if (suspProcCount > 0) {
     const p = Math.min(suspProcCount * 8, 20)
     score -= p
-    factors.push({ icon: 'alert-triangle', key: 'score_susp_proc', args: [suspProcCount], penalty: p, bad: true })
+    factors.push({ icon: 'alert-triangle', key: 'score_susp_proc', args: [suspProcCount], penalty: p, bad: true, filterCat: 'alerted', detail: alertDetail(alerts.filter(a => a.type === 'SUSPICIOUS_PROCESS')) })
   }
 
   if (suspPortCount > 0) {
     const p = Math.min(suspPortCount * 7, 18)
     score -= p
-    factors.push({ icon: 'unlock', key: 'score_susp_ports', args: [suspPortCount], penalty: p, bad: true })
+    factors.push({ icon: 'unlock', key: 'score_susp_ports', args: [suspPortCount], penalty: p, bad: true, filterCat: 'alerted', detail: alertDetail(alerts.filter(a => a.type === 'SUSPICIOUS_PORT')) })
   }
 
   if (criticalCount > 0) {
     const p = Math.min(criticalCount * 10, 20)
     score -= p
-    factors.push({ icon: 'shield-alert', key: 'score_critical_alerts', args: [criticalCount], penalty: p, bad: true })
+    factors.push({ icon: 'shield-alert', key: 'score_critical_alerts', args: [criticalCount], penalty: p, bad: true, filterCat: 'alerted', detail: alertDetail(alerts.filter(a => a.severity === 'critical')) })
   }
 
   // EN: Only penalize warnings beyond the first few — noise happens.
@@ -115,7 +130,7 @@ export function computePrivacyScore(nodes, alerts) {
   if (warningCount > 5) {
     const p = Math.min((warningCount - 5) * 2, 10)
     score -= p
-    factors.push({ icon: 'bell', key: 'score_warnings', args: [warningCount], penalty: p, bad: true })
+    factors.push({ icon: 'bell', key: 'score_warnings', args: [warningCount], penalty: p, bad: true, filterCat: 'alerted', detail: alertDetail(alerts.filter(a => a.severity === 'warning')) })
   }
 
   // ── Positive factors / Facteurs positifs ──────────────────────────────────
@@ -123,7 +138,7 @@ export function computePrivacyScore(nodes, alerts) {
   if (totalPackets > 0 && httpsNodes.length > 0) {
     const ratio = httpsNodes.reduce((a, n) => a + (n.packets || 0), 0) / totalPackets
     if (ratio > 0.7) {
-      factors.push({ icon: 'lock', key: 'score_https_ratio', args: [Math.round(ratio * 100)], penalty: 0, bad: false })
+      factors.push({ icon: 'lock', key: 'score_https_ratio', args: [Math.round(ratio * 100)], penalty: 0, bad: false, detail: nodeDetail(httpsNodes) })
     }
   }
 

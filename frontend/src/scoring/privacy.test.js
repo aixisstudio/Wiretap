@@ -65,6 +65,27 @@ describe('computePrivacyScore', () => {
     expect(r.factors.some(f => f.key === 'score_ad_networks')).toBe(true)
   })
 
+  it('attaches clickable evidence + filter category to factors', () => {
+    // EN: issue #137 — every row shown in the widget must carry the
+    //     underlying nodes/alerts so the drawer and export have data,
+    //     and tracker/alert factors map to a graph filter category.
+    // FR: issue #137 — chaque ligne du widget porte les nœuds/alertes
+    //     sous-jacents pour alimenter le tiroir et l'export, et les
+    //     facteurs tracker/alerte pointent vers une catégorie de filtre.
+    const nodes = {
+      local: node({ id: 'local' }),
+      't1': node({ id: 't1', ip: '1.2.3.4', category: 'tracking', org: 'TrackerCo', bytes: 500 }),
+    }
+    const alerts = [alert('BEACON', 'critical')]
+    const r = computePrivacyScore(nodes, alerts)
+    const trackers = r.factors.find(f => f.key === 'score_trackers')
+    expect(trackers.filterCat).toBe('tracking')
+    expect(trackers.detail[0].ip).toBe('1.2.3.4')
+    const beacons = r.factors.find(f => f.key === 'score_beacons')
+    expect(beacons.filterCat).toBe('alerted')
+    expect(beacons.detail[0].type).toBe('BEACON')
+  })
+
   it('score is always clamped to [0, 100]', () => {
     const many = Array.from({ length: 50 }, (_, i) => alert('BEACON', 'critical'))
     const r = computePrivacyScore({}, many)

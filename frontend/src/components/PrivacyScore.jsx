@@ -12,9 +12,24 @@
 import {
   Radio, BarChart2, Target, Activity,
   AlertTriangle, Unlock, ShieldAlert, Bell,
-  Lock, CheckCircle2,
+  Lock, CheckCircle2, Filter, Download, ChevronRight,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useT } from '../i18n'
+
+// EN: Download a factor's evidence list as a JSON file — the "exportable"
+//     half of issue #137, no backend call needed.
+// FR: Télécharge la liste des preuves d'un facteur en JSON : la moitié
+//     « exportable » de l'issue #137, sans appel backend.
+function exportDetail(key, detail) {
+  const blob = new Blob([JSON.stringify(detail, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `wiretap-${key}.json`
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 // EN: Icon lookup by the string key produced by the scoring engine.
 // FR: Table d'icônes indexée par la clé chaîne produite par le moteur de score.
@@ -35,8 +50,9 @@ const R      = 34
 const CIRC   = 2 * Math.PI * R
 const STROKE = 7
 
-export default function PrivacyScore({ score, grade, color, labelKey, factors }) {
+export default function PrivacyScore({ score, grade, color, labelKey, factors, onApplyFilter }) {
   const { t } = useT()
+  const [openKey, setOpenKey] = useState(null)
   const filled   = (score / 100) * CIRC
   const badCount = factors.filter(f => f.bad).length
 
@@ -74,21 +90,84 @@ export default function PrivacyScore({ score, grade, color, labelKey, factors })
             {t('privacy_risk_factors', badCount)}
           </div>
 
-          {/* EN: Top 3 factors with their point penalty.
-              FR: Top 3 des facteurs avec leur pénalité en points. */}
+          {/* EN: Top 3 factors — clickable rows: expand the evidence drawer,
+                  and rows mapped to a graph category offer a filter shortcut
+                  (issue #137).
+              FR: Top 3 des facteurs : lignes cliquables qui ouvrent le tiroir
+                  de preuves ; les lignes liées à une catégorie du graphe
+                  proposent un raccourci de filtre (issue #137). */}
           {factors.slice(0, 3).map((f, i) => {
             const Icon = SCORE_ICONS[f.icon]
+            const hasDetail = Array.isArray(f.detail) && f.detail.length > 0
+            const isOpen = openKey === f.key
             return (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                {Icon && <Icon size={12} color={f.bad ? 'var(--text-dim)' : '#22c55e'} />}
-                <span style={{
-                  fontSize: 10, color: f.bad ? 'var(--text-2)' : 'var(--text-muted)',
-                  flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                }}>
-                  {t(f.key, ...f.args)}
-                </span>
-                {f.bad && f.penalty > 0 && (
-                  <span style={{ fontSize: 9, color: '#ef4444', flexShrink: 0 }}>-{f.penalty}</span>
+              <div key={i}>
+                <div
+                  role={hasDetail ? 'button' : undefined}
+                  tabIndex={hasDetail ? 0 : undefined}
+                  onClick={() => hasDetail && setOpenKey(isOpen ? null : f.key)}
+                  onKeyDown={e => hasDetail && e.key === 'Enter' && setOpenKey(isOpen ? null : f.key)}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4,
+                    cursor: hasDetail ? 'pointer' : 'default',
+                  }}
+                >
+                  {Icon && <Icon size={12} color={f.bad ? 'var(--text-dim)' : '#22c55e'} />}
+                  <span style={{
+                    fontSize: 10, color: f.bad ? 'var(--text-2)' : 'var(--text-muted)',
+                    flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  }}>
+                    {t(f.key, ...f.args)}
+                  </span>
+                  {f.bad && f.penalty > 0 && (
+                    <span style={{ fontSize: 9, color: '#ef4444', flexShrink: 0 }}>-{f.penalty}</span>
+                  )}
+                  {f.filterCat && onApplyFilter && (
+                    <span
+                      role="button" tabIndex={0} title={t('privacy_filter_graph')}
+                      onClick={e => { e.stopPropagation(); onApplyFilter(f.filterCat) }}
+                      onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); onApplyFilter(f.filterCat) } }}
+                      style={{ display: 'flex', flexShrink: 0, opacity: 0.7 }}
+                    >
+                      <Filter size={10} color="var(--accent)" />
+                    </span>
+                  )}
+                  {hasDetail && (
+                    <span
+                      role="button" tabIndex={0} title={t('export_btn')}
+                      onClick={e => { e.stopPropagation(); exportDetail(f.key, f.detail) }}
+                      onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); exportDetail(f.key, f.detail) } }}
+                      style={{ display: 'flex', flexShrink: 0, opacity: 0.7 }}
+                    >
+                      <Download size={10} color="var(--accent)" />
+                    </span>
+                  )}
+                  {hasDetail && (
+                    <ChevronRight
+                      size={10} color="var(--text-faint)"
+                      style={{ flexShrink: 0, transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}
+                    />
+                  )}
+                </div>
+                {isOpen && hasDetail && (
+                  <div style={{
+                    margin: '0 0 6px 18px', maxHeight: 110, overflowY: 'auto',
+                    borderLeft: '2px solid var(--border)', paddingLeft: 6,
+                  }}>
+                    {f.detail.slice(0, 12).map((d, j) => (
+                      <div key={j} style={{
+                        fontSize: 9, color: 'var(--text-muted)', lineHeight: 1.6,
+                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                      }}>
+                        {d.ip ? `${d.label || d.ip}${d.org ? ` · ${d.org}` : ''}` : `${d.type || ''}${d.process ? ` · ${d.process}` : ''}${d.ip ? ` · ${d.ip}` : ''}`}
+                      </div>
+                    ))}
+                    {f.detail.length > 12 && (
+                      <div style={{ fontSize: 9, color: 'var(--text-faint)' }}>
+                        {t('privacy_more_hosts', f.detail.length - 12)}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )

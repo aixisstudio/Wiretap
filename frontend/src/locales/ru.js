@@ -204,6 +204,8 @@ export default {
   score_warnings: n => `Предупреждений: ${n}`,
   score_https_ratio: pct => `${pct}% HTTPS-трафика`,
   score_no_trackers: 'Трекеры не обнаружены',
+  privacy_filter_graph: 'Показать на графе',
+  privacy_more_hosts: n => `+${n} ещё`,
 
   // Настройки
   settings_title: 'Настройки',

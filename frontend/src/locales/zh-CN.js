@@ -204,6 +204,8 @@ export default {
   score_warnings: n => `${n} 个警告`,
   score_https_ratio: pct => `${pct}% HTTPS 流量`,
   score_no_trackers: '未检测到跟踪器',
+  privacy_filter_graph: '在图中显示',
+  privacy_more_hosts: n => `+${n} 项`,
 
   // 设置
   settings_title: '设置',

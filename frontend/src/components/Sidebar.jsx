@@ -143,6 +143,7 @@ export default function Sidebar({ nodes, lanDevices, packets, selected, onClose,
             color={privacyScore.color}
             labelKey={privacyScore.labelKey}
             factors={privacyScore.factors}
+            onApplyFilter={cat => onFilterChange({ text: '', category: cat })}
           />
         </div>
       )}

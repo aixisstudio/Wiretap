@@ -202,6 +202,8 @@ export default {  // Navegación
   score_warnings: n => `${n} avisos`,
   score_https_ratio: pct => `${pct}% de tráfico HTTPS`,
   score_no_trackers: 'Sin rastreadores detectados',
+  privacy_filter_graph: 'Ver en el grafo',
+  privacy_more_hosts: n => `+${n} más`,
 
   // Ajustes
   settings_title: 'Ajustes',

@@ -204,6 +204,8 @@ export default {
   score_warnings: n => `警告 ${n} 件`,
   score_https_ratio: pct => `HTTPS トラフィック ${pct}%`,
   score_no_trackers: 'トラッカー未検出',
+  privacy_filter_graph: 'グラフで表示',
+  privacy_more_hosts: n => `+${n} 件`,
 
   // 設定
   settings_title: '設定',
