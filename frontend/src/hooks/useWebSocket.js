@@ -65,6 +65,7 @@ export function useWebSocket(url) {
   //     Ethernet), interface de capture active, watchlist utilisateur.
   const [ssid, setSsid] = useState('')
   const [iface, setIface] = useState(null)
+  const [hostname, setHostname] = useState('')
   const [watchlist, setWatchlist] = useState([])
   // EN: { secondTimestamp: bytesReceivedThatSecond } — rolled into `bandwidth`.
   // FR: { timestampSeconde: octetsReçusCetteSeconde } — agrégé dans `bandwidth`.
@@ -156,6 +157,7 @@ export function useWebSocket(url) {
           if (msg.watchlist !== undefined) setWatchlist(msg.watchlist)
           if (msg.ssid !== undefined) setSsid(msg.ssid)
           if (msg.interface !== undefined) setIface(msg.interface)
+          if (msg.hostname !== undefined) setHostname(msg.hostname)
           const nodeMap = {}, edgeMap = {}, deviceMap = {}
           msg.nodes.forEach(n => {
             if (n.category === 'lan_device') deviceMap[n.id] = n
@@ -370,5 +372,5 @@ export function useWebSocket(url) {
     setWatchlist(data.items)
   }
 
-  return { nodes, edges, lanDevices, packets, alerts, unread, clearUnread, status, bandwidth, capturing, captureError, toggleCapture, portFilter, updatePortFilter, excludedProcesses, updateProcessFilter, whitelistedIps, updateIpWhitelist, media, ssid, iface, watchlist, updateWatchlist }
+  return { nodes, edges, lanDevices, packets, alerts, unread, clearUnread, status, bandwidth, capturing, captureError, toggleCapture, portFilter, updatePortFilter, excludedProcesses, updateProcessFilter, whitelistedIps, updateIpWhitelist, media, ssid, iface, watchlist, updateWatchlist, hostname }
 }

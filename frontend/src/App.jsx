@@ -34,7 +34,7 @@ import { computePrivacyScore } from './scoring/privacy'
 import { useT, LANGS, LANG_NAMES } from './i18n'
 
 export default function App() {
-  const { nodes, edges, lanDevices, packets, alerts, unread, clearUnread, status, bandwidth, capturing, captureError, toggleCapture, portFilter, updatePortFilter, excludedProcesses, updateProcessFilter, whitelistedIps, updateIpWhitelist, media, ssid, iface, watchlist, updateWatchlist } = useWebSocket(null)  // EN: null → resolves the dynamic port/scheme via wsBase()
+  const { nodes, edges, lanDevices, packets, alerts, unread, clearUnread, status, bandwidth, capturing, captureError, toggleCapture, portFilter, updatePortFilter, excludedProcesses, updateProcessFilter, whitelistedIps, updateIpWhitelist, media, ssid, iface, watchlist, updateWatchlist, hostname } = useWebSocket(null)  // EN: null → resolves the dynamic port/scheme via wsBase()
                     // FR: null → résout port/schéma dynamiques via wsBase()
   const [selected, setSelected] = useState(null)
   const [view, setView] = useState('graph')
@@ -181,6 +181,7 @@ export default function App() {
     >
     <div style={{ display: 'flex', height: '100%', width: '100%', overflow: 'hidden' }}>
       <Sidebar
+        hostname={hostname}
         nodes={filteredNodes}
         lanDevices={lanDevices}
         packets={filteredPackets}

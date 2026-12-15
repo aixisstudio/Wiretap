@@ -85,7 +85,7 @@ export function matchesFilter(node, filter, alertedIds) {
   return true
 }
 
-export default function Sidebar({ nodes, lanDevices, packets, selected, onClose, privacyScore, bandwidth, filter, onFilterChange, onWhitelist, alertedNodes }) {
+export default function Sidebar({ nodes, lanDevices, packets, selected, onClose, privacyScore, bandwidth, filter, onFilterChange, onWhitelist, alertedNodes, hostname }) {
   const { t } = useT()
   // EN: Local query narrowing the recent-traffic feed by app name,
   //     host or protocol — independent from the graph search filter.
@@ -133,6 +133,18 @@ export default function Sidebar({ nodes, lanDevices, packets, selected, onClose,
           <span style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', letterSpacing: 1 }}>{t('app_name')}</span>
         </div>
         <span style={{ fontSize: 10, color: 'var(--text-faint)', letterSpacing: 1 }}>{t('tagline')}</span>
+        {/* EN: Machine name — headless fleet operators (several Pis in
+                tabs) identify which server this UI belongs to (issue #139).
+            FR: Nom de la machine : les exploitants de flotte headless
+                (plusieurs Pi en onglets) identifient d'emblee quel serveur
+                cette UI affiche (issue #139). */}
+        {hostname && (
+          <span style={{
+            fontSize: 10, color: 'var(--text-muted)', letterSpacing: 0.5,
+            marginTop: 3, fontFamily: 'monospace',
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          }}>{hostname}</span>
+        )}
       </div>
 
       {privacyScore && (

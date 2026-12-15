@@ -5262,6 +5262,12 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         "watchlist": list(_watchlist),
         "interface": _sniffer.iface if _sniffer else None,
         "ssid": _current_ssid(),
+        # EN: machine display name — headless fleet operators (several Pis
+        #     open in tabs) identify the server at a glance (issue #139).
+        # FR: nom d'affichage de la machine : les exploitants de flotte
+        #     headless (plusieurs Pi ouverts en onglets) identifient le
+        #     serveur d'un coup d'oeil (issue #139).
+        "hostname": _local_hostname(),
     }))
 
     connected_clients.append(websocket)
