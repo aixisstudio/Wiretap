@@ -226,6 +226,20 @@ def _record_failure(ip: str) -> None:
                 _fail_track.pop(k, None)
 
 
+def _tokens_match(candidate: str | None) -> bool:
+    """EN: Constant-time token comparison that accepts any header byte.
+        Header values arrive latin-1 decoded, so a byte >= 0x80 becomes a
+        non-ASCII str and ``compare_digest`` raises TypeError on those. Compare
+        UTF-8 bytes instead, so a malformed token is a 401 and not a 500.
+    FR: Comparaison de jeton à temps constant acceptant tout octet d'en-tête."""
+    if not candidate:
+        return False
+    return secrets.compare_digest(
+        candidate.encode("utf-8", "surrogateescape"),
+        API_TOKEN.encode("utf-8", "surrogateescape"),
+    )
+
+
 def _extract_token(request: Request) -> str | None:
     """
     EN: `X-Wiretap-Token` header ONLY. The `?token=` query param is honoured
@@ -252,8 +266,7 @@ def require_token(request: Request) -> None:
     if _check_banned(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
                             detail="too many failed auth attempts")
-    token = _extract_token(request)
-    if not token or not secrets.compare_digest(token, API_TOKEN):
+    if not _tokens_match(_extract_token(request)):
         _record_failure(ip)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED,
                             detail="Invalid or missing API token")
@@ -275,7 +288,7 @@ async def ws_authorized(websocket: WebSocket) -> bool:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return False
     token = websocket.query_params.get("token") or websocket.headers.get("x-wiretap-token")
-    if not token or not secrets.compare_digest(token, API_TOKEN):
+    if not _tokens_match(token):
         _record_failure(ip)
         await websocket.close(code=4401)
         return False

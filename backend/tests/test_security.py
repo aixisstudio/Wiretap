@@ -11,7 +11,7 @@ FR: Vérifie la barrière à jeton (401 sans jeton / mauvais jeton, 200 avec
 """
 
 import pytest
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from api.security import API_TOKEN, origin_allowed, require_token
@@ -34,6 +34,26 @@ def test_missing_token_is_401():
 def test_wrong_token_is_401():
     r = client.get("/protected", headers={"X-Wiretap-Token": "0" * 48})
     assert r.status_code == 401
+
+
+def test_non_ascii_token_is_401_not_500():
+    """EN: A header byte >= 0x80 arrives latin-1 decoded, so the comparison
+    sees a non-ASCII str. That must still answer 401, not raise.
+    FR: Un octet >= 0x80 arrive décodé en latin-1 : la comparaison doit
+    répondre 401, pas lever."""
+    from starlette.requests import Request
+
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/protected",
+        "query_string": b"",
+        "headers": [(b"x-wiretap-token", "caf\u00e9".encode("latin-1"))],
+        "client": ("127.0.0.1", 4321),
+    }
+    with pytest.raises(HTTPException) as exc:
+        require_token(Request(scope))
+    assert exc.value.status_code == 401
 
 
 def test_valid_header_token_passes():
