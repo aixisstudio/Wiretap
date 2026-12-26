@@ -5,5 +5,5 @@
 #     Installation : pip install -r requirements.txt -r requirements-dev.txt
 
 pytest==9.2.0
-ruff==0.17.7
+ruff==0.17.8
 httpx==0.29.0      # EN: needed by FastAPI's TestClient / FR: requis par le TestClient FastAPI
