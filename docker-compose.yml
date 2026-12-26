@@ -46,6 +46,13 @@ services:
       #     (issue #138). FR: Couleur optionnelle de l'anneau du périmètre
       #     LAN dans le graphe : nom CSS ou #hex (issue #138).
       # - WIRETAP_LOCAL_DELIMITER=green
+      # EN: Optional packet queue size — raise on busy networks running on
+      #     small hardware (Raspberry Pi) if "packet queue saturated"
+      #     warnings appear (issue #148). FR: Taille optionnelle de la file
+      #     de paquets : augmenter sur réseaux chargés sur petit matériel
+      #     (Raspberry Pi) si des avertissements "packet queue saturated"
+      #     apparaissent (issue #148).
+      # - WIRETAP_PKT_QUEUE=60000
       # EN: NO online geolocation exists — the app never sends your IPs
       #     anywhere. Drop an .mmdb in data/geo/ for fully-offline lookups.
       # FR: AUCUNE géolocalisation en ligne — l'app n'envoie jamais vos IP.

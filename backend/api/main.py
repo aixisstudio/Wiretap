@@ -316,7 +316,23 @@ _shutdown = False
 # FR: File de paquets bornée entre le thread de capture et la boucle.
 #     Pleine → on jette le plus ancien : une rafale périmée vaut moins que
 #     le trafic frais.
-_pkt_queue: queue.Queue = queue.Queue(maxsize=20_000)
+def _pkt_queue_size() -> int:
+    """EN: Bounded packet queue — headless/fleet installs can widen it via
+        WIRETAP_PKT_QUEUE when the drain can't keep up under sustained load
+        on small hardware (issue #148). Bounded to [1 000, 500 000] so a
+        typo can't silently disable backpressure or balloon memory.
+    FR: File de paquets bornée — les installs headless/flotte peuvent
+        l'élargir via WIRETAP_PKT_QUEUE quand le drain ne suit pas une charge
+        soutenue sur petit matériel (issue #148). Bornée à [1 000, 500 000]
+        pour qu'une faute de frappe ne désactive pas la contre-pression ni
+        ne gonfle la mémoire."""
+    try:
+        return max(1_000, min(int(os.environ.get("WIRETAP_PKT_QUEUE", "20000")), 500_000))
+    except ValueError:
+        return 20_000
+
+
+_pkt_queue: queue.Queue = queue.Queue(maxsize=_pkt_queue_size())
 
 # EN: Drop accounting — every skipped/dropped packet is counted with its
 #     reason and exposed via /diagnostics. Security rule: nothing is ignored
