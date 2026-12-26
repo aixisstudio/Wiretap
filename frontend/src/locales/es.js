@@ -444,6 +444,8 @@ export default {  // Navegación
   alert_act_deny: 'Denegar',
   alert_act_allow_perm: 'Permitir siempre',
   alert_act_deny_perm: 'Denegar siempre',
+  alert_act_allow_once: 'Permitir una vez',
+  alert_act_deny_once: 'Denegar una vez',
   ar_action: 'Acción',
   ar_action_alert: 'Solo alerta',
   ar_action_block: 'Alerta + bloqueo',

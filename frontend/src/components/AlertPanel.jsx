@@ -117,26 +117,40 @@ function AlertActions({ alert }) {
         <>
           <button onClick={() => post('/security/ask/verdict',
             { remote_ip: d.remote_ip, remote_port: d.remote_port,
-              proto: d.proto, allow: true }, 'allow')}
+              proto: d.proto, process: d.process, allow: true }, 'allow')}
             style={{ ...btn, color: '#4ade80', borderColor: '#4ade8044' }}>
             <ShieldCheck size={10} /> {t('alert_act_allow')}
           </button>
           <button onClick={() => post('/security/ask/verdict',
             { remote_ip: d.remote_ip, remote_port: d.remote_port,
-              proto: d.proto, allow: false }, 'deny')}
+              proto: d.proto, process: d.process, allow: false }, 'deny')}
             style={{ ...btn, color: '#ef4444', borderColor: '#ef444444' }}>
             <ShieldX size={10} /> {t('alert_act_deny')}
           </button>
           <button onClick={() => post('/security/ask/verdict',
             { remote_ip: d.remote_ip, remote_port: d.remote_port,
-              proto: d.proto, allow: true, permanent: true }, 'allow+')}
+              proto: d.proto, process: d.process, allow: true, once: true }, 'allow-once')}
+            title={t('alert_act_allow_once')}
+            style={{ ...btn, color: '#4ade80', borderColor: '#4ade8044' }}>
+            {t('alert_act_allow_once')}
+          </button>
+          <button onClick={() => post('/security/ask/verdict',
+            { remote_ip: d.remote_ip, remote_port: d.remote_port,
+              proto: d.proto, process: d.process, allow: false, once: true }, 'deny-once')}
+            title={t('alert_act_deny_once')}
+            style={{ ...btn, color: '#ef4444', borderColor: '#ef444444' }}>
+            {t('alert_act_deny_once')}
+          </button>
+          <button onClick={() => post('/security/ask/verdict',
+            { remote_ip: d.remote_ip, remote_port: d.remote_port,
+              proto: d.proto, process: d.process, allow: true, permanent: true }, 'allow+')}
             title={t('alert_act_allow_perm')}
             style={{ ...btn, color: '#4ade80', borderColor: '#4ade8044' }}>
             {t('alert_act_allow_perm')}
           </button>
           <button onClick={() => post('/security/ask/verdict',
             { remote_ip: d.remote_ip, remote_port: d.remote_port,
-              proto: d.proto, allow: false, permanent: true }, 'deny+')}
+              proto: d.proto, process: d.process, allow: false, permanent: true }, 'deny+')}
             title={t('alert_act_deny_perm')}
             style={{ ...btn, color: '#ef4444', borderColor: '#ef444444' }}>
             {t('alert_act_deny_perm')}

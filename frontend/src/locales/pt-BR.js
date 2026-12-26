@@ -446,6 +446,8 @@ export default {
   alert_act_deny: 'Negar',
   alert_act_allow_perm: 'Permitir sempre',
   alert_act_deny_perm: 'Negar sempre',
+  alert_act_allow_once: 'Permitir uma vez',
+  alert_act_deny_once: 'Negar uma vez',
   ar_action: 'Ação',
   ar_action_alert: 'Só alerta',
   ar_action_block: 'Alerta + bloqueio',

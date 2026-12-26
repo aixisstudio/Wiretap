@@ -450,6 +450,8 @@ export default {  // Navigation
   alert_act_deny: 'Nega',
   alert_act_allow_perm: 'Permetti sempre',
   alert_act_deny_perm: 'Nega sempre',
+  alert_act_allow_once: 'Consenti una volta',
+  alert_act_deny_once: 'Nega una volta',
   ar_action: 'Azione',
   ar_action_alert: 'Solo avviso',
   ar_action_block: 'Avviso + blocco',

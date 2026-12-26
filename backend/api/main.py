@@ -273,7 +273,17 @@ def _ask_notify(ctx: dict) -> None:
         pass
 
 
-ask_mode = askmode.AskMode(_ask_notify)
+def _ask_proc_lookup(port: int, proto: str) -> tuple:
+    """EN: Resolve (local_port, proto) → (pid, process) through the running
+        sniffer's ConnectionTable so ask-mode verdicts are app-aware
+        (issue #158). Returns (None, None) before capture starts.
+    FR: Résout (port_local, proto) → (pid, processus) via la
+        ConnectionTable du sniffer pour des verdicts ask-mode par app
+        (issue #158). Renvoie (None, None) avant le démarrage de la capture."""
+    return _sniffer.lookup_process(port, proto) if _sniffer else (None, None)
+
+
+ask_mode = askmode.AskMode(_ask_notify, proc_lookup=_ask_proc_lookup)
 # EN: cgroup-skb egress enforcer — lazy-started on first use; needs
 #     root + bcc + cgroup2 (status endpoint reports honestly).
 # FR: Enforceur egress cgroup-skb — démarré paresseusement au premier
@@ -445,6 +455,16 @@ class AskVerdictBody(BaseModel):
     proto: str = "TCP"
     allow: bool
     permanent: bool = False
+    # EN: optional app name which narrows the verdict to that process's
+    #     pending flow when several apps wait on the same endpoint (#158).
+    # FR: nom d'app optionnel qui cible le flux en attente de ce processus
+    #     quand plusieurs apps attendent le même endpoint (#158).
+    process: str | None = None
+    # EN: one-shot verdict: answer this packet without remembering, so the
+    #     next connection asks again (issue #158's "authorize once" case).
+    # FR: verdict unique : répondre à ce paquet sans mémoriser, la prochaine
+    #     connexion redemandera (cas « autoriser une fois » de l'#158).
+    once: bool = False
 
 
 class PairingBody(BaseModel):
@@ -4710,7 +4730,7 @@ async def ask_verdict(body: AskVerdictBody) -> dict:
         raise HTTPException(400, "invalid remote_ip") from None
     decided = await loop.run_in_executor(
         None, ask_mode.decide, remote_ip, body.remote_port,
-        body.proto, body.allow)
+        body.proto, body.allow, body.process, not body.once)
     persisted = None
     if body.permanent:
         if body.allow:

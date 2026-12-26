@@ -478,7 +478,7 @@ def test_askmode_flow_key_tcp_syn():
     # EN: SYN set, ACK clear → asked / FR: SYN posé, ACK effacé → demandé
     syn = tcp(50000, 443, flags=0x02)
     ip = ipv4(b"\x0a\x00\x00\x01", b"\x08\x08\x08\x08", 6, syn)
-    assert AskMode._flow_key(ip) == ("8.8.8.8", 443, "TCP")
+    assert AskMode._flow_key(ip) == ("8.8.8.8", 443, "TCP", 50000)
     # EN: ACK-only packet rides the stored decision → None
     # FR: Paquet ACK seul → décision stockée → None
     ack = tcp(50000, 443, flags=0x10)
@@ -486,7 +486,7 @@ def test_askmode_flow_key_tcp_syn():
     assert AskMode._flow_key(ip2) is None
     u = b"\x13\x88\x00\x35" + struct.pack("!HH", 8, 0)
     ip3 = ipv4(b"\x0a\x00\x00\x01", b"\x08\x08\x08\x08", 17, u)
-    assert AskMode._flow_key(ip3) == ("8.8.8.8", 53, "UDP")
+    assert AskMode._flow_key(ip3) == ("8.8.8.8", 53, "UDP", 5000)
 
 
 def test_askmode_available_honest_on_nonlinux():
@@ -739,6 +739,72 @@ def test_askmode_pending_entry_shape():
     # FR: Le SYN suivant du même flux suit le DENY stocké immédiatement.
     am._handle(8, ip)
     assert am._nfq.verdicts[-1] == (8, False)
+
+
+def test_askmode_process_aware_verdicts():
+    """EN: Two apps on the same endpoint get independent pending flows and
+    independent remembered verdicts (issue #158): a decision taken for one
+    app's (proc, ip, port, proto) key does not leak to the other app.
+    FR: Deux apps vers le même endpoint obtiennent des flux et des
+    verdicts indépendants (#158) : la décision d'une app ne fuit pas vers
+    l'autre."""
+    from detection.askmode import AskMode
+
+    class FakeNfq:
+        def __init__(self):
+            self.verdicts = []
+
+        def verdict(self, pid, accept):
+            self.verdicts.append((pid, accept))
+
+    table = {40001: "curl", 40002: "firefox"}
+    am = AskMode(lambda ctx: None,
+                 proc_lookup=lambda port, proto: (1234, table.get(port)))
+    am._nfq = FakeNfq()
+    pkt_curl = ipv4(b"\x0a\x00\x00\x01", b"\x08\x08\x08\x08", 6,
+                    tcp(40001, 443, flags=0x02))
+    pkt_ff = ipv4(b"\x0a\x00\x00\x01", b"\x08\x08\x08\x08", 6,
+                  tcp(40002, 443, flags=0x02))
+    am._handle(1, pkt_curl)
+    am._handle(2, pkt_ff)
+    assert am.decide("8.8.8.8", 443, "TCP", False,
+                     process="curl") is True
+    assert am._nfq.verdicts == [(1, False)]
+    am._handle(3, pkt_curl)
+    assert am._nfq.verdicts[-1] == (3, False)
+    assert am.decide("8.8.8.8", 443, "TCP", True,
+                     process="firefox") is True
+    assert am._nfq.verdicts[-1] == (2, True)
+
+
+def test_askmode_once_verdict_not_remembered():
+    """EN: decide(remember=False) answers the packet but stores nothing:
+    the next SYN on the same app+endpoint asks again (issue #158's
+    "authorize once" case). / FR: decide(remember=False) répond au paquet
+    sans rien mémoriser : le SYN suivant du même flux redemande."""
+    from detection.askmode import AskMode
+
+    class FakeNfq:
+        def __init__(self):
+            self.verdicts = []
+
+        def verdict(self, pid, accept):
+            self.verdicts.append((pid, accept))
+
+    asked = []
+    am = AskMode(lambda ctx: asked.append(ctx),
+                 proc_lookup=lambda port, proto: (7, "curl"))
+    am._nfq = FakeNfq()
+    pkt = ipv4(b"\x0a\x00\x00\x01", b"\x08\x08\x08\x08", 6,
+               tcp(40001, 443, flags=0x02))
+    am._handle(1, pkt)
+    assert am.decide("8.8.8.8", 443, "TCP", True, "curl",
+                     remember=False) is True
+    assert am._nfq.verdicts == [(1, True)]
+    am._handle(2, pkt)
+    assert len(asked) == 2
+    assert am.decide("8.8.8.8", 443, "TCP", True, "curl",
+                     remember=False) is True
 
 
 # ── DGA heuristic / Heuristique DGA ──────────────────────────────────────

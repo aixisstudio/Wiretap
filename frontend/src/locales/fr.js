@@ -446,6 +446,8 @@ export default {  // Navigation
   alert_act_deny: 'Refuser',
   alert_act_allow_perm: 'Toujours autoriser',
   alert_act_deny_perm: 'Toujours refuser',
+  alert_act_allow_once: 'Autoriser une fois',
+  alert_act_deny_once: 'Refuser une fois',
   ar_action: 'Action',
   ar_action_alert: 'Alerte seule',
   ar_action_block: 'Alerte + blocage',

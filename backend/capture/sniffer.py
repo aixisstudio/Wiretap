@@ -556,3 +556,11 @@ class PacketSniffer:
         self._conn_table.stop()
         if self._thread:
             self._thread.join(timeout=2)
+
+    def lookup_process(self, local_port: int, proto: str) -> tuple:
+        """EN: Public socket→process lookup for callers needing per-app
+            attribution without touching the private table (ask-mode
+            verdicts, issue #158). / FR: Recherche socket→processus publique
+            pour les appelants ayant besoin d'attribution par app sans
+            toucher la table privée (verdicts ask-mode, issue #158)."""
+        return self._conn_table.lookup(local_port, proto)

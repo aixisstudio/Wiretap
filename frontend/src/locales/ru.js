@@ -446,6 +446,8 @@ export default {
   alert_act_deny: 'Запретить',
   alert_act_allow_perm: 'Всегда разрешать',
   alert_act_deny_perm: 'Всегда запрещать',
+  alert_act_allow_once: 'Разрешить один раз',
+  alert_act_deny_once: 'Запретить один раз',
   ar_action: 'Действие',
   ar_action_alert: 'Только алерт',
   ar_action_block: 'Алерт + блок',

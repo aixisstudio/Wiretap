@@ -90,8 +90,18 @@ class AskMode:
 
     def __init__(self, on_ask: Callable[[dict], None],
                  timeout: float = _DEFAULT_TIMEOUT,
-                 failopen: bool = False):
+                 failopen: bool = False,
+                 proc_lookup: Callable[[int, str], tuple] | None = None):
         self._on_ask = on_ask                # EN: emit ASK_VERDICT alert / FR: émet l'alerte
+        # EN: socket→process resolver (the sniffer's ConnectionTable); it makes
+        #     verdicts application-aware: the decided key carries the process
+        #     name, so two apps hitting the same endpoint get independent
+        #     permissions (issue #158). None → proc slot stays "".
+        # FR: résolveur socket→processus (la ConnectionTable du sniffer) qui
+        #     rend les verdicts application-aware : la clé de décision porte
+        #     le nom du processus, donc deux apps vers le même endpoint ont
+        #     des permissions indépendantes (issue #158). None → case vide.
+        self._proc_lookup = proc_lookup
         self._timeout = max(3.0, min(float(timeout), 120.0))
         self._failopen = failopen
         self._nfq = None                     # EN: NfqSocket / FR: NfqSocket
@@ -325,6 +335,7 @@ class AskMode:
             else:
                 return None
             if proto == 6:
+                sport = int.from_bytes(l4[0:2], "big")
                 dport = int.from_bytes(l4[2:4], "big")
                 # EN: only SYN (first) packets get asked; the rest of the
                 #     handshake rides the stored decision.
@@ -332,10 +343,11 @@ class AskMode:
                 #     reste du handshake suit la décision stockée.
                 if len(l4) > 13 and not (l4[13] & 0x02):
                     return None
-                return (dst, dport, "TCP")
+                return (dst, dport, "TCP", sport)
             if proto == 17:
+                sport = int.from_bytes(l4[0:2], "big")
                 dport = int.from_bytes(l4[2:4], "big")
-                return (dst, dport, "UDP")
+                return (dst, dport, "UDP", sport)
         except (IndexError, ValueError):
             return None
         return None
@@ -346,10 +358,25 @@ class AskMode:
         FR: Un paquet détourné : applique le verdict stocké, accepte s'il
         n'est pas interrogable, ou le gare sur un thread d'attente."""
         try:
-            key = self._flow_key(payload)
-            if key is None:
+            raw = self._flow_key(payload)
+            if raw is None:
                 self._nfq.verdict(pid, True)
                 return
+            dst, dport, proto, sport = raw
+            # EN: Application-aware decided key (proc, ip, port, proto).
+            #     An unresolved socket maps to "" and stays per-flow, so
+            #     unknown processes still share one session decision.
+            # FR: Clé de décision application-aware (proc, ip, port, proto).
+            #     Un socket non résolu donne "" et reste par flux, les
+            #     processus inconnus partagent donc une décision de session.
+            proc = ""
+            if self._proc_lookup is not None:
+                try:
+                    _pid, pname = self._proc_lookup(sport, proto)
+                    proc = pname or ""
+                except Exception:                    # noqa: BLE001
+                    proc = ""
+            key = (proc, dst, dport, proto)
             with self._lock:
                 verdict = self._decided.get(key)
                 if verdict is None:
@@ -365,8 +392,9 @@ class AskMode:
             if verdict is not None:
                 self._nfq.verdict(pid, verdict)
                 return
-            self._on_ask({"type": "ASK_VERDICT", "remote_ip": key[0],
-                          "remote_port": key[1], "proto": key[2],
+            self._on_ask({"type": "ASK_VERDICT", "remote_ip": dst,
+                          "remote_port": dport, "proto": proto,
+                          "process": proc or None, "src_port": sport,
                           "timeout_s": int(self._timeout)})
             threading.Thread(target=self._waiter, args=(key, ev),
                              daemon=True,
@@ -412,16 +440,37 @@ class AskMode:
             self._verdict(ent[1], self._failopen)
 
     def decide(self, remote_ip: str, remote_port: int, proto: str,
-               allow: bool) -> bool:
+               allow: bool, process: str | None = None,
+               remember: bool = True) -> bool:
         """EN: API entry — verdict for a pending flow; returns False if the
-        flow already timed out. / FR: Entrée API — verdict pour un flux en
-        attente ; False si le flux a déjà expiré."""
-        key = (remote_ip, int(remote_port), (proto or "TCP").upper())
+        flow already timed out. `process` narrows the match to one app's
+        pending flow; when omitted the first pending flow on that endpoint
+        wins (back-compat with pre-#158 callers). `remember=False` grants
+        a one-shot verdict: the packet is answered but nothing is stored,
+        so the next connection asks again (issue #158's "authorize once"
+        case). / FR: Entrée API : verdict pour un flux en attente ; False
+        si expiré. `process` cible le flux en attente d'une app ; sans lui
+        le premier flux en attente sur cet endpoint gagne (rétro-compat).
+        `remember=False` accorde un verdict unique : le paquet reçoit sa
+        réponse mais rien n'est mémorisé, la prochaine connexion redemande."""
+        tail = (remote_ip, int(remote_port), (proto or "TCP").upper())
         with self._lock:
-            ent = self._pending.pop(key, None)
-            self._remember(key, bool(allow))
-        if ent is None:
-            return False
+            if process is not None:
+                key = (process, *tail)
+                ent = self._pending.pop(key, None)
+            else:
+                ent = None
+                key = None
+                for k in self._pending:
+                    if k[1:] == tail:
+                        key = k
+                        break
+                if key is not None:
+                    ent = self._pending.pop(key, None)
+            if ent is None:
+                return False
+            if remember:
+                self._remember(key, bool(allow))
         self._verdict(ent[1], bool(allow))
         ent[0].set()
         return True
