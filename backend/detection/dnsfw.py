@@ -125,6 +125,18 @@ LIST_PRESETS: dict[str, dict] = {
         "url": "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn-only/hosts",
         "license": "MIT",
     },
+    # EN: second adult source, from the publisher of "malicious_netapi":
+    #     sites found adult by NetAPI's crawler, bare domains, ~81k entries
+    #     (1.2 MB, well under the 4 MiB cap), rebuilt daily, no key.
+    # FR: deuxième source adulte, du même éditeur que "malicious_netapi" :
+    #     sites jugés adultes par le robot de NetAPI, domaines nus, ~81k
+    #     entrées (1,2 Mo, bien sous le plafond de 4 Mio), refaite chaque jour.
+    "nsfw_netapi": {
+        "label": "Adult content (NetAPI)",
+        "url": "https://netapi.com/api2/netapi-adult-strict.txt",
+        "license": "CC BY 4.0",
+        "format": "domains",
+    },
     "fakenews_crypto": {
         "label": "Fake news & crypto scams (StevenBlack ext.)",
         "url": "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/fakenews-only/hosts",

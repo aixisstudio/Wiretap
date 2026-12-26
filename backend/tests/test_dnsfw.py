@@ -188,6 +188,18 @@ def test_netapi_preset_registered():
     assert st["available_categories"]["malicious_netapi"] == p["label"]
 
 
+def test_netapi_adult_preset_registered():
+    """EN: Adult preset metadata + exposure in status(). FR: Métadonnées du
+    préréglage adulte + exposition dans status()."""
+    p = dnsfw.LIST_PRESETS["nsfw_netapi"]
+    assert p["url"] == "https://netapi.com/api2/netapi-adult-strict.txt"
+    assert p["format"] == "domains"
+    assert p["license"] == "CC BY 4.0"
+    assert "NetAPI" in p["label"]
+    st = DnsFirewall(Path("/tmp/x")).status()
+    assert st["available_categories"]["nsfw_netapi"] == p["label"]
+
+
 def test_netapi_list_shape_parses():
     """EN: Comment, blank and junk lines are dropped, domains are kept.
     FR: Commentaire, lignes vides et bruit écartés, domaines conservés."""
