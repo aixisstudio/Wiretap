@@ -33,6 +33,15 @@ COUNTRIES = {
     "inde": "IN", "brazil": "BR", "brésil": "BR", "japan": "JP", "japon": "JP",
 }
 
+# EN: Whole words only, so "Ukraine" is not "uk" and "usage" is not "usa".
+#     The optional endings keep "russian", "japanese" or "iranienne" working.
+# FR: Mots entiers seulement : « Ukraine » n'est pas « uk », « usage » n'est
+#     pas « usa ». Les terminaisons gardent « russian », « iranienne », etc.
+COUNTRY_PATTERNS = [
+    (re.compile(rf"\b{re.escape(name)}(?:n|ian|ese|se|ien|ienne|ais|aise)?s?\b"), code)
+    for name, code in COUNTRIES.items()
+]
+
 WINDOWS = [
     (re.compile(r"\b(week|semaine)\b", re.IGNORECASE), 7 * 24 * 60),
     (re.compile(r"\b(month|mois)\b", re.IGNORECASE), 30 * 24 * 60),
@@ -63,8 +72,8 @@ def answer(conn: sqlite3.Connection, question: str,
     facts: dict = {"window_minutes": minutes}
 
     # ── intent: country traffic / trafic par pays ──────────────────────────
-    for name, code in COUNTRIES.items():
-        if name in q:
+    for pat, code in COUNTRY_PATTERNS:
+        if pat.search(q):
             rows = conn.execute(
                 "SELECT key, SUM(bytes) b FROM history WHERE dim='host'"
                 " AND minute >= ? GROUP BY key ORDER BY b DESC", (since,)).fetchall()

@@ -4,6 +4,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from detection.nlquery import answer, parse_window
@@ -61,6 +63,27 @@ def test_country_intent_no_hallucination():
     r = answer(_conn(), "did anything talk to russia this week")
     assert r["intent"] == "country" and r["country"] == "RU"
     assert "No alert" in r["answer"]
+
+
+@pytest.mark.parametrize(("question", "country"), [
+    ("did anything talk to Ukraine this week?", "UA"),
+    ("anything sent to the UK today?", "GB"),
+    ("any traffic to the USA?", "US"),
+    ("any Russian or Chinese servers?", "RU"),
+    ("des serveurs japonais cette semaine ?", "JP"),
+    ("du trafic vers les États-Unis ?", "US"),
+])
+def test_country_is_read_from_whole_words(question, country):
+    r = answer(_conn(), question)
+    assert r["intent"] == "country" and r["country"] == country
+
+
+@pytest.mark.parametrize("question", [
+    "which app has the most data usage today?",         # "usa" in "usage"
+    "which machine uploaded the most data today?",     # "chine" in "machine"
+])
+def test_country_inside_another_word_is_ignored(question):
+    assert answer(_conn(), question)["intent"] == "top_processes"
 
 
 def test_fallback():
