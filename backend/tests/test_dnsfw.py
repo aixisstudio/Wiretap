@@ -235,6 +235,32 @@ def test_refresh_lists_netapi_preset_fetch_then_cache(monkeypatch, tmp_path):
     assert res["domains_loaded"] == 2
 
 
+def test_refresh_lists_hosts_preset_reads_its_cache_back(monkeypatch, tmp_path):
+    """EN: A hosts-format list is served from the on-disk cache too: a new
+    instance (app restart) blocks the same names without a second request.
+    FR: Une liste au format hosts est aussi servie depuis le cache disque :
+    une nouvelle instance (redémarrage) bloque les mêmes noms sans seconde
+    requête."""
+    calls: list[str] = []
+    body = "# header\n0.0.0.0 ads.example.com\n0.0.0.0 tracker.example.org\n"
+    monkeypatch.setattr(dnsfw.urllib.request, "urlopen",
+                        _fake_urlopen(calls, body))
+    fw = DnsFirewall(tmp_path)
+    fw.configure(categories=["ads_trackers"])
+    res = fw.refresh_lists()
+    assert res["report"]["ads_trackers"].startswith("fetched 2 domains")
+    assert len(calls) == 1
+
+    fw = DnsFirewall(tmp_path)
+    fw.configure(categories=["ads_trackers"])
+    res = fw.refresh_lists()
+    assert len(calls) == 1                       # EN: no second fetch / FR: pas de second fetch
+    assert res["report"]["ads_trackers"] == "cache (2 domains)"
+    assert res["domains_loaded"] == 2
+    assert fw.filter.verdict("www.ads.example.com") == "ads_trackers"
+    assert fw.filter.verdict("example.com") is None
+
+
 def test_saved_retired_category_is_dropped_not_migrated(monkeypatch, tmp_path):
     """EN: A saved "malware_abusech" choice was consent for abuse.ch only:
     it is dropped, no other host is contacted in its place.

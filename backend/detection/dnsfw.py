@@ -425,8 +425,11 @@ class DnsFirewall:
             domains: list[str] = []
             if cache.exists() and not force and (time.time() - cache.stat().st_mtime) < _REFRESH_INTERVAL:
                 try:
-                    domains = _parse_hosts(cache.read_text(errors="replace"),
-                                           LIST_PRESETS[cat].get("format", "hosts"))
+                    # EN: the cache holds the parsed list, one domain per line,
+                    #     whatever the source format was.
+                    # FR: le cache contient la liste déjà analysée, un domaine
+                    #     par ligne, quel que soit le format d'origine.
+                    domains = cache.read_text(errors="replace").splitlines()
                     report[cat] = f"cache ({len(domains)} domains)"
                 except Exception as e:                       # noqa: BLE001
                     report[cat] = f"cache unreadable: {e}"
