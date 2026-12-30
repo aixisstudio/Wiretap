@@ -283,11 +283,20 @@ never ship data off the machine:
   `python-netfilterqueue`: `detection/nfqueue.py` speaks
   nfnetlink_queue over AF_NETLINK directly. Linux + root + iptables
   only.
-- **Permanent ask verdicts** — the four classic choices exist:
-  allow once / deny once (session-scoped) and allow always /
-  deny always (`permanent=true` → the IP lands in `whitelisted_ips`
-  or a persisted firewall block rule, and whitelisted IPs get an
-  iptables RETURN exemption so they are never re-asked).
+- **Application permissions** — use the live inbox. Once answers
+  the packets currently held for one socket tuple, including retries. It does
+  not grant future SYN retries or all connections made by an updater. A reply
+  requires the live request's `request_id`. Unknown owners get one-shot decisions.
+  The other choices are 1–1440 minutes, the current PID and start time, this Ask
+  session, the current boot, and permanent. Only the last two survive stopping
+  Ask, in local `ask-rules.json`. Exact IP, port and protocol precede the
+  all-destinations fallback. Clear decisions via Settings or authenticated
+  `DELETE /security/ask/rules`. Older global whitelists and IP blocks remain
+  separate. The UI and backend must be upgraded together.
+- **Attribution limits** — Linux socket lookup and effective UID plus executable
+  path, device, inode and change time are best effort. Updates can invalidate
+  permissions. Known shared helpers use Once. Other brokers can share an identity. No domain inference.
+  Use Once when uncertain. Bulk socket scans can add latency on busy hosts.
 
 ---
 
@@ -581,11 +590,18 @@ honnêtement et n'envoient jamais de données hors de la machine :
   `python-netfilterqueue` : `detection/nfqueue.py` parle
   nfnetlink_queue en AF_NETLINK directement. Linux + root + iptables
   seulement.
-- **Verdicts ask permanents** — les quatre choix classiques existent :
-  autoriser / refuser une fois (portée session) et toujours autoriser /
-  toujours refuser (`permanent=true` → l'IP rejoint `whitelisted_ips`
-  ou une règle de blocage persistée, et les IP whitelistées reçoivent
-  une exemption iptables RETURN pour ne plus jamais être demandées).
+- **Permissions par application** — répondre depuis la liste des demandes
+  en cours avec le `request_id` actif. Une fois vise les paquets en attente
+  du même flux. Seule cette option existe pour les processus inconnus.
+  Les autres durées sont 1 à 1 440 minutes, la vie du processus, la session Ask,
+  jusqu’au redémarrage ou toujours. Seules les deux dernières survivent à
+  l’arrêt du mode Ask dans `ask-rules.json`. La destination exacte prime
+  sur toutes les destinations. Effacer via les réglages ou
+  `DELETE /security/ask/rules`. Les anciennes règles IP globales subsistent.
+  Mettre à jour le client et le serveur ensemble.
+- **Limites** — l’UID effectif et le chemin de l’exécutable ne distinguent
+  pas les scripts d’un même interpréteur. Attribution indicative, sans
+  déduction de domaine. La recherche de sockets peut ralentir la décision.
 
 ### Linux Ask diagnostics / Diagnostic Linux
 
@@ -606,3 +622,30 @@ avec rejet. Modifier `ask_include_lan` à l’arrêt. Seuls les nouveaux SYN TCP
 et flux UDP passent par WIRETAP_ASK en fin de chaîne OUTPUT. Une règle
 terminale précédente peut empêcher le filtrage. Désactiver avant de
 recharger le pare-feu. Un arrêt brutal peut laisser des règles en place.
+
+### Operations / Exploitation
+
+The general IP allowlist no longer exempts traffic from Ask. Saved rules
+from older path-only identities need a fresh decision. Review rules with
+authenticated GET /security/ask/rules, then DELETE /security/ask/rules/{id}
+to revoke one. Refresh after a conflict. Removing a more specific rule can
+reveal a broader one. Established connections continue. The custom timer
+is measured in minutes. Timed entries use the monotonic clock.
+
+Le mode Ask ne reprend plus la liste générale des IP autorisées.
+Confirmer à nouveau les anciennes décisions fondées sur le chemin seul.
+Les réglages permettent de révoquer une décision. Vérifier également
+les règles plus générales. Les connexions établies restent actives.
+
+Closing the UI leaves enforcement active. An unavailable reader can cause
+outbound timeouts. Review the error, timed_out, overflow and send_errors
+fields in the status response. The default configuration checks the private
+chains every ten seconds. An unchanged chain with a missing jump can be
+reattached. External changes or a lost chain may require local intervention.
+A crash journal can support restart in the same boot and network namespace.
+Never flush the firewall to remove an orphaned hook.
+
+Fermer l’interface laisse le filtrage actif. Sans réponse, le délai
+s’applique. Vérifier les erreurs et les compteurs. Le contrôle périodique
+peut rétablir un saut vers une chaîne privée intacte. Si la chaîne change,
+une intervention locale peut être nécessaire. Ne pas vider le pare-feu.

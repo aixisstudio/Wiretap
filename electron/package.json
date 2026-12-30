@@ -24,6 +24,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "ask-window.js",
+      "ask-preload.js",
       "splash.html",
       "icon.png",
       "logo.png"

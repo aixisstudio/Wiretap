@@ -21,7 +21,7 @@ import {
   Activity, Unlock, TrendingUp, Camera, ShieldAlert,
   FileWarning, Fingerprint, Cpu, HelpCircle,
   Pickaxe, Magnet, Syringe, Package, ListFilter,
-  Ban, Skull, Pause, ShieldCheck, ShieldX, Brain, Waves,
+  Ban, Skull, Pause, Brain, Waves,
 } from 'lucide-react'
 import { useT } from '../i18n'
 import { apiBase, authHeaders } from '../api'
@@ -70,18 +70,8 @@ const TYPE_ICONS = {
 }
 
 /**
- * EN: One-click incident response on an alert — real API calls, tiny
- *     inline buttons under the alert body. `block` creates a real OS
- *     firewall rule on the remote IP; `kill`/`suspend` act on the
- *     reported pid; ASK_VERDICT alerts get allow/deny that resolves the
- *     held NFQUEUE packet. Unapplied firewall rules surface as a warning —
- *     other failures stay silent (best-effort remediation).
- * FR: Réponse à incident en un clic sur une alerte — vrais appels API.
- *     `block` crée une vraie règle pare-feu OS sur l'IP distante ;
- *     `kill`/`suspend` agissent sur le pid rapporté ; les alertes
- *     ASK_VERDICT ont autoriser/refuser qui résout le paquet NFQUEUE
- *     gelé. Les règles non appliquées s'affichent en avertissement —
- *     les autres échecs restent silencieux (remédiation au mieux).
+ * EN: Keep Ask history read-only. Only the live inbox can submit a verdict.
+ * FR: Historique Ask en lecture seule. Seule la file active envoie un verdict.
  */
 function AlertActions({ alert }) {
   const { t } = useT()
@@ -89,6 +79,7 @@ function AlertActions({ alert }) {
   const [warn, setWarn] = useState('')
   const d = alert.details || {}
   const post = async (path, body, tag) => {
+    setWarn('')
     try {
       const base = await apiBase()
       const headers = { ...(await authHeaders()), 'Content-Type': 'application/json' }
@@ -103,8 +94,8 @@ function AlertActions({ alert }) {
         const j = await r.json().catch(() => ({}))
         if (j.rule && j.rule.applied === false) setWarn(j.rule.error || '')
         else setDone(tag)
-      }
-    } catch { /* best-effort remediation */ }
+      } else setWarn('HTTP ' + r.status)
+    } catch (e) { setWarn(String(e)) }
   }
   const btn = {
     background: 'none', border: '1px solid var(--border)', borderRadius: 4,
@@ -114,48 +105,9 @@ function AlertActions({ alert }) {
   return (
     <>
       {alert.type === 'ASK_VERDICT' && d.remote_ip && (
-        <>
-          <button onClick={() => post('/security/ask/verdict',
-            { remote_ip: d.remote_ip, remote_port: d.remote_port,
-              proto: d.proto, process: d.process, allow: true }, 'allow')}
-            style={{ ...btn, color: '#4ade80', borderColor: '#4ade8044' }}>
-            <ShieldCheck size={10} /> {t('alert_act_allow')}
-          </button>
-          <button onClick={() => post('/security/ask/verdict',
-            { remote_ip: d.remote_ip, remote_port: d.remote_port,
-              proto: d.proto, process: d.process, allow: false }, 'deny')}
-            style={{ ...btn, color: '#ef4444', borderColor: '#ef444444' }}>
-            <ShieldX size={10} /> {t('alert_act_deny')}
-          </button>
-          <button onClick={() => post('/security/ask/verdict',
-            { remote_ip: d.remote_ip, remote_port: d.remote_port,
-              proto: d.proto, process: d.process, allow: true, once: true }, 'allow-once')}
-            title={t('alert_act_allow_once')}
-            style={{ ...btn, color: '#4ade80', borderColor: '#4ade8044' }}>
-            {t('alert_act_allow_once')}
-          </button>
-          <button onClick={() => post('/security/ask/verdict',
-            { remote_ip: d.remote_ip, remote_port: d.remote_port,
-              proto: d.proto, process: d.process, allow: false, once: true }, 'deny-once')}
-            title={t('alert_act_deny_once')}
-            style={{ ...btn, color: '#ef4444', borderColor: '#ef444444' }}>
-            {t('alert_act_deny_once')}
-          </button>
-          <button onClick={() => post('/security/ask/verdict',
-            { remote_ip: d.remote_ip, remote_port: d.remote_port,
-              proto: d.proto, process: d.process, allow: true, permanent: true }, 'allow+')}
-            title={t('alert_act_allow_perm')}
-            style={{ ...btn, color: '#4ade80', borderColor: '#4ade8044' }}>
-            {t('alert_act_allow_perm')}
-          </button>
-          <button onClick={() => post('/security/ask/verdict',
-            { remote_ip: d.remote_ip, remote_port: d.remote_port,
-              proto: d.proto, process: d.process, allow: false, permanent: true }, 'deny+')}
-            title={t('alert_act_deny_perm')}
-            style={{ ...btn, color: '#ef4444', borderColor: '#ef444444' }}>
-            {t('alert_act_deny_perm')}
-          </button>
-        </>
+        <div style={{ fontSize: 11, overflowWrap: 'anywhere' }}>
+          <bdi>{d.process || '?'}</bdi> → {d.remote_ip}:{d.remote_port}/{d.proto}
+        </div>
       )}
       {d.ip && !alert._grouped && done !== 'block' && (
         <button onClick={() => post('/firewall/rules',
@@ -517,7 +469,7 @@ export function AlertToasts({ alerts }) {
   const prevIds = useRef(new Set())
 
   useEffect(() => {
-    const incoming = alerts.filter(a => a.severity !== 'info').slice(0, 10)
+    const incoming = alerts.filter(a => a.severity !== 'info' && a.type !== 'ASK_VERDICT').slice(0, 10)
     const newOnes = incoming.filter(a => !prevIds.current.has(a.id))
     if (!newOnes.length) return
 

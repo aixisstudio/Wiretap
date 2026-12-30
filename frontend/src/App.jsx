@@ -14,6 +14,7 @@
  */
 import { lazy, Suspense, useState, useMemo, useEffect } from 'react'
 import { Hexagon, Globe, Wifi, Smartphone, Monitor, Cpu, ShieldCheck, Radio, Zap, HelpCircle, AlertTriangle, Square, Play, Filter, Mic, Camera, Download, ShieldOff, AppWindow, Sun, Moon } from 'lucide-react'
+import AskInbox from './components/AskInbox'
 import ForceGraph from './graph/ForceGraph'
 import AuroraCurtain from './components/AuroraCurtain'
 const MapView = lazy(() => import('./map/MapView'))
@@ -262,7 +263,8 @@ export default function App() {
 
           {/* EN: Floating toasts for warning/critical alerts.
               FR: Toasts flottants pour les alertes warning/critiques. */}
-          <AlertToasts alerts={alerts.filter(a => a.severity !== 'info').slice(0, 3)} />
+          <AlertToasts alerts={alerts.filter(a => a.severity !== 'info' && a.type !== 'ASK_VERDICT').slice(0, 3)} />
+          {!window.wiretap?.desktopAsk && <AskInbox />}
 
           {/* EN: Bottom-right bento column — search/filter card floats
                   ABOVE the legend card, both over the graph.

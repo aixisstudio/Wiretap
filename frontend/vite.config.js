@@ -29,6 +29,7 @@ export default defineConfig({
       '/timeline':    { target: 'http://localhost:8000' },
       '/capture':     { target: 'http://localhost:8000' },
       '/media':       { target: 'http://localhost:8000' },
+      '/security':     { target: 'http://localhost:8000' },
       '/settings':    { target: 'http://localhost:8000' },
       '/history':     { target: 'http://localhost:8000' },
       '/diagnostics': { target: 'http://localhost:8000' },

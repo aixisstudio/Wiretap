@@ -21,6 +21,7 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('wiretap', {
+  desktopAsk: process.platform === 'linux' && location.protocol === 'file:',
   // EN: Async — resolves to the per-launch API token held by the main process.
   // FR: Asynchrone — résout vers le jeton API par lancement détenu par le processus principal.
   getToken:   () => ipcRenderer.invoke('wiretap:get-token'),

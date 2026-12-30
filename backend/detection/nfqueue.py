@@ -29,6 +29,7 @@ FR: Implémentation zéro-dépendance du protocole netfilter-queue —
 from __future__ import annotations
 
 import os
+import select
 import socket
 import struct
 import time
@@ -259,16 +260,25 @@ class NfqSocket:
             data = self._fd.recv(131072)
         except TimeoutError:
             return []
+        # No waiting to fill a batch. Bound work before the next deadline check.
+        # Aucun délai de regroupement. Borner le travail avant la prochaine échéance.
         out = []
-        off = 0
-        while off + 16 <= len(data):
-            res = parse_packet_message(data[off:])
-            if res is not None:
-                out.append(res)
-            length = struct.unpack_from("I", data, off)[0]
-            if length < 16:
+        for batch in range(32):
+            off = 0
+            while off + 16 <= len(data):
+                length = struct.unpack_from("I", data, off)[0]
+                if length < 16 or off + length > len(data):
+                    break
+                res = parse_packet_message(data[off:off + length])
+                if res is not None:
+                    out.append(res)
+                off += (length + 3) & ~3
+            if batch == 31 or not select.select([self._fd], [], [], 0)[0]:
                 break
-            off += (length + 3) & ~3
+            try:
+                data = self._fd.recv(131072)
+            except TimeoutError:
+                break
         return out
 
     def verdict(self, packet_id: int, accept: bool) -> None:
@@ -276,9 +286,6 @@ class NfqSocket:
         FR: Verdict NF_ACCEPT/NF_DROP pour un paquet retenu."""
         if self._fd is None:
             return
-        try:
-            self._fd.send(build_verdict(
-                packet_id, NF_ACCEPT if accept else NF_DROP,
-                self.queue, self._next()))
-        except OSError:
-            pass                                   # EN: packet may be gone
+        self._fd.send(build_verdict(
+            packet_id, NF_ACCEPT if accept else NF_DROP,
+            self.queue, self._next()))

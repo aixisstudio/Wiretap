@@ -17,6 +17,42 @@ import { Settings as SettingsIcon, X, FolderOpen, Download, ShieldCheck } from '
 import { useT, LANGS, LANG_NAMES } from '../i18n'
 import { apiBase, authHeaders } from '../api'
 
+function AskRules({t}) {
+  const [rows, setRows] = useState([])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function load(row) {
+    if (busy || (row && !window.confirm(t('ask_revoke') + ' · ' + row.process + ' · ' + row.remote_ip + '?'))) return
+    setBusy(true)
+    setError('')
+    try {
+      const url = await apiBase() + '/security/ask/rules'
+      const opts = {headers:await authHeaders(), cache:'no-store', redirect:'error', signal:AbortSignal.timeout(5000)}
+      if (row) {
+        const r = await fetch(url + '/' + encodeURIComponent(row.id), {...opts, method:'DELETE'})
+        if (!r.ok) throw new Error('HTTP ' + r.status)
+      }
+      const result = await fetch(url, opts)
+      if (!result.ok) throw new Error('HTTP ' + result.status)
+      setRows((await result.json()).rules)
+    } catch (e) { setRows([]); setError(e.message) } finally { setBusy(false) }
+  }
+  return <details onToggle={e => { if (e.currentTarget.open) load() }}>
+    <summary style={{cursor:'pointer',fontSize:13}}>{t('ask_rules')}</summary>
+    <button className="ask-reset" disabled={busy} onClick={() => load()}>↻ {rows.length}</button>
+    {error && <span role="alert">{error}</span>}
+    <div style={{maxHeight:240, overflow:'auto',fontSize:12}}>
+      {rows.map(r => <div key={r.id} style={{paddingBlock:8,borderBottom:'1px solid var(--border)',overflowWrap:'anywhere'}}>
+        <bdi>{r.process}</bdi> {r.pid && 'PID ' + r.pid}<br/>
+        <strong>{t(r.allow ? 'alert_act_allow' : 'alert_act_deny')}</strong> · {r.remote_ip === '*' ?
+          t('ask_wide') : r.remote_ip + ' · ' + r.remote_port + ' ' + r.proto} · {r.seconds_left == null ?
+          t('ask_' + r.lifetime) : r.seconds_left + ' s'}{' '}
+        <button className="ask-reset" disabled={busy} onClick={() => load(r)}>{t('ask_revoke')}</button>
+      </div>)}
+    </div>
+  </details>
+}
+
 export async function readAskResponse(response) {
   if (!response.ok) throw new Error('HTTP ' + response.status)
   const data = await response.json()
@@ -228,6 +264,7 @@ export function SettingsPanel({ motion, onMotion, onClose, lang, setLang, watchl
       const result = await readAskResponse(response)
       setSettings(s => ({ ...s, [key]: key === "ask_enabled" && result.running ? true : value }))
       setAskStatus(result)
+      window.dispatchEvent(new Event("wiretap-ask"))
       if (!result.error && result.running === (key === 'ask_enabled' ? value : !!settings?.ask_enabled)) {
         setSaved(true)
         setTimeout(() => setSaved(false), 1500)
@@ -1029,12 +1066,28 @@ export function SettingsPanel({ motion, onMotion, onClose, lang, setLang, watchl
               }} />
             </button>
           </div>
-          <label style={hint}>
-            <input type="checkbox" disabled={askBusy || !!settings?.ask_enabled}
-              checked={!!settings?.ask_include_lan}
-              onChange={e => saveAsk('ask_include_lan', e.target.checked)} />
-            {t('ask_lan')}
-          </label>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            gap: 8, flexWrap: 'wrap', marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+            <label style={{ ...hint, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <input type="checkbox" disabled={askBusy || !!settings?.ask_enabled}
+                checked={!!settings?.ask_include_lan}
+                onChange={e => saveAsk('ask_include_lan', e.target.checked)} />
+              {t('ask_lan')}
+            </label>
+            <button type="button" className="ask-reset" disabled={askBusy} onClick={async () => {
+              if (!window.confirm(t('ask_reset') + '?')) return
+              setAskBusy(true)
+              setAskError('')
+              try {
+                const r = await fetch((await apiBase()) + '/security/ask/rules',
+                  { method: 'DELETE', headers: await authHeaders() })
+                if (!r.ok) throw new Error('HTTP ' + r.status)
+                setSaved(true)
+                setTimeout(() => setSaved(false), 1500)
+              } catch (e) { setAskError(String(e)) } finally { setAskBusy(false) }
+            }}>{t('ask_reset')}</button>
+          </div>
+          <AskRules key={String(askBusy)} t={t}/>
           {askBusy && <span role="status"> … </span>}
           {(askError || askStatus?.error) && (
             <div role="alert" style={hint}>{t('status_error')}: {askError || askStatus.error}</div>

@@ -23,6 +23,7 @@ def test_private_chains_and_lan(monkeypatch):
 def test_failed_second_hook_rolls_back(monkeypatch):
     import subprocess
     from unittest.mock import Mock
+
     from detection import askmode
     monkeypatch.setattr(askmode, "available", lambda: (True, ""))
     monkeypatch.setattr(askmode.os.path, "exists", lambda p: True)
@@ -49,6 +50,7 @@ def test_failed_second_hook_rolls_back(monkeypatch):
 
 def test_setting_saved_but_bind_failed(monkeypatch):
     import asyncio
+
     from api import main
     from detection import askmode
     data = {}

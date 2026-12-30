@@ -80,6 +80,7 @@ from fastapi import (
     FastAPI,
     HTTPException,
     Request,
+    Response,
     WebSocket,
     WebSocketDisconnect,
 )
@@ -150,6 +151,7 @@ from scanner.arp_scanner import READ_STATS as _arp_stats
 from scanner.arp_scanner import ARPScanner, Device
 from scanner.arp_scanner import default_gateway as _default_gateway
 from storage import db
+from detection import askpolicy
 from version import __version__
 
 logger = logging.getLogger("wiretap.api")
@@ -267,23 +269,17 @@ def _ask_notify(ctx: dict) -> None:
     ad = a.to_dict()
     try:
         db.log_alert(ad)
+    except Exception:
+        logger.exception("Ask history write failed")
+    try:
         asyncio.run_coroutine_threadsafe(
             broadcast({"type": "alert", "alert": ad}), _loop)
-    except Exception:                                # noqa: BLE001
-        logger.debug("background broadcast dropped", exc_info=True)
+    except Exception:
+        logger.exception("Ask broadcast scheduling failed")
 
 
-def _ask_proc_lookup(port: int, proto: str) -> tuple:
-    """EN: Resolve (local_port, proto) → (pid, process) through the running
-        sniffer's ConnectionTable so ask-mode verdicts are app-aware
-        (issue #158). Returns (None, None) before capture starts.
-    FR: Résout (port_local, proto) → (pid, processus) via la
-        ConnectionTable du sniffer pour des verdicts ask-mode par app
-        (issue #158). Renvoie (None, None) avant le démarrage de la capture."""
-    return _sniffer.lookup_process(port, proto) if _sniffer else (None, None)
-
-
-ask_mode = askmode.AskMode(_ask_notify, proc_lookup=_ask_proc_lookup)
+ask_mode = askmode.AskMode(_ask_notify, resolve=askpolicy.owner,
+                           policy_path=db.DB_PATH.with_name("ask-rules.json"))
 # EN: cgroup-skb egress enforcer — lazy-started on first use; needs
 #     root + bcc + cgroup2 (status endpoint reports honestly).
 # FR: Enforceur egress cgroup-skb — démarré paresseusement au premier
@@ -442,14 +438,11 @@ class IocImportBody(BaseModel):
 
 
 class AskVerdictBody(BaseModel):
-    """EN: /security/ask/verdict payload — allow/deny one pending flow.
-    Decisions persist per flow-key for the session; `permanent=True`
-    additionally writes durable policy: allow → whitelisted_ips, deny →
-    a persisted firewall block rule on the remote IP.
-    FR: Charge utile du verdict ask — autoriser/refuser un flux en
-    attente. La décision tient pour la session ; `permanent=True` écrit
-    en plus une politique durable : allow → whitelisted_ips, deny →
-    règle de blocage pare-feu persistée."""
+    """Application-local decision / Décision limitée à une application."""
+    model_config = {"strict": True}
+    request_id: str | None = None
+    lifetime: str = Field(default="session", pattern="^(session|10m|exit|boot|permanent|ttl_[1-9][0-9]{0,3})$")
+    all_destinations: bool = False
     remote_ip: str
     remote_port: int
     proto: str = "TCP"
@@ -2725,7 +2718,7 @@ def _apply_ask_settings():
     ask_mode.configure(timeout=db.get_setting("ask_timeout", 15),
                        failopen=bool(db.get_setting("ask_failopen", False)))
     if db.get_setting("ask_enabled", False):
-        ok, why = ask_mode.start(exempt_ips=sorted(_whitelisted_ips),
+        ok, why = ask_mode.start(exempt_ips=[],
                                  include_lan=db.get_setting("ask_include_lan", False))
         if not ok:
             logger.warning("ask mode unavailable: %s", why)
@@ -4743,55 +4736,59 @@ async def ask_status() -> dict:
     return {"available": ok, "reason": why, **ask_mode.status()}
 
 
+@app.get("/security/ask/pending", dependencies=_AUTH)
+async def ask_pending(response: Response) -> dict:
+    """No history or expired tokens / Sans historique ni identifiants expirés."""
+    response.headers["Cache-Control"] = "no-store"
+    status = ask_mode.status()
+    return {**status, "pending": ask_mode.pending()}
+
+
 @app.post("/security/ask/verdict", dependencies=_AUTH)
 async def ask_verdict(body: AskVerdictBody) -> dict:
-    """EN: Verdict for one pending NFQUEUE flow — the packet has been held
-        since the ASK_VERDICT alert; `allow` accepts or drops it now and
-        remembers the decision for the session.
-    FR: Verdict pour un flux NFQUEUE en attente — le paquet est gelé
-        depuis l'alerte ASK_VERDICT ; `allow` l'accepte ou le droppe et
-        mémorise la décision pour la session. `permanent` écrit en plus
-        une politique durable (whitelist ou règle pare-feu)."""
-    loop = asyncio.get_running_loop()
-    # EN: Normalize at the boundary — the value lands in the whitelist,
-    #     a firewall rule AND the decide() key match; the parser-
-    #     produced form is what NFQUEUE flow keys look like anyway.
-    # FR: Normaliser à la frontière — la valeur atterrit dans la
-    #     whitelist, une règle pare-feu ET la clé de decide() ; la forme
-    #     produite par le parseur est de toute façon celle des clés de
-    #     flux NFQUEUE.
+    """Decide on a live request only. / Traiter uniquement une demande active."""
     try:
         remote_ip = str(ipaddress.ip_address(body.remote_ip))
-    except ValueError:
-        raise HTTPException(400, "invalid remote_ip") from None
-    decided = await loop.run_in_executor(
-        None, ask_mode.decide, remote_ip, body.remote_port,
-        body.proto, body.allow, body.process, not body.once)
-    persisted = None
-    if body.permanent:
-        if body.allow:
-            # EN: "Allow always" → durable whitelist entry for the IP.
-            # FR: « Autoriser toujours » → entrée whitelist durable.
-            _whitelisted_ips.add(remote_ip)
-            db.set_setting("whitelisted_ips",
-                           sorted(_whitelisted_ips))
-            persisted = "whitelisted"
-        else:
-            # EN: "Deny always" → a REAL persisted firewall block rule.
-            # FR: « Bloquer définitivement » → vraie règle pare-feu.
-            try:
-                await loop.run_in_executor(
-                    None, fw.add_rule, "ip", remote_ip, "block", 0)
-                rules, _lock = fw.serialized()
-                db.set_setting("firewall_rules", rules)
-                await broadcast({"type": "firewall", "rules": rules})
-                persisted = "firewall_rule"
-            except ValueError:
-                persisted = None
-    return {"ok": decided,
-            "persisted": persisted,
-            "note": "flow already timed out — OS policy applied"
-                    if not decided else "verdict applied"}
+        if not body.request_id:
+            raise ValueError("Refresh Wiretap to answer a current prompt")
+        if body.once and (body.permanent or body.all_destinations or body.lifetime != "session"):
+            raise ValueError("Conflicting Ask options")
+        life = "permanent" if body.permanent else body.lifetime
+        decided = await asyncio.to_thread(
+            ask_mode.decide, remote_ip, body.remote_port, body.proto, body.allow,
+            body.process, not body.once, body.request_id, life, body.all_destinations)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+    except OSError:
+        raise HTTPException(500, "Could not save Ask policy") from None
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from None
+    return {"ok": decided, "note": "verdict applied" if decided else "expired or mismatched"}
+
+
+@app.get("/security/ask/rules", dependencies=_AUTH)
+async def list_ask_rules(response: Response) -> dict:
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return {"rules": await asyncio.to_thread(ask_mode.policy)}
+    except (OSError, ValueError, TypeError):
+        raise HTTPException(500, "Could not read Ask policy") from None
+
+
+@app.delete("/security/ask/rules/{token}", dependencies=_AUTH)
+async def revoke_ask_rule(token: str) -> dict:
+    try:
+        if not await asyncio.to_thread(ask_mode.policy, token):
+            raise HTTPException(409, "Refresh Ask decisions")
+        return {"ok": True}
+    except OSError:
+        raise HTTPException(500, "Could not save Ask policy") from None
+
+
+@app.delete("/security/ask/rules", dependencies=_AUTH)
+async def reset_ask_rules() -> dict:
+    await asyncio.to_thread(ask_mode.reset_rules)
+    return {"ok": True}
 
 
 @app.post("/security/hollow", dependencies=_AUTH)

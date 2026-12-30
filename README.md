@@ -128,6 +128,11 @@ preference alone does not confirm activation. Use a local console.
 See [Linux Ask diagnostics](docs/FIREWALL.md#linux-ask-diagnostics--diagnostic-linux)
 for exemptions, timeout policy and firewall interaction.
 
+Answer from the live inbox in the browser or the Linux Electron prompt.
+History is read-only. Unknown owners and certain shared helpers use Once.
+When an owner is known, choose a lifetime and destination scope. Update
+the UI and backend together. Previous global IP rules remain independent.
+
 ## Development
 
 Python 3.11+ · Node 18+ · Npcap on Windows · admin terminal for capture.

@@ -1,0 +1,35 @@
+.ask-inbox {
+  position: fixed; right: 18px; bottom: 18px; z-index: 1500;
+  width: min(415px, calc(100vw - 36px)); max-height: calc(100vh - 36px); overflow: auto;
+  background: var(--surface); color: var(--text); font-size: 13px;
+  border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 16px 55px #0005;
+}
+.ask-inbox.standalone { inset: 0; width: 100%; max-height: 100vh; border: 0; border-radius: 0 }
+.ask-inbox header, .ask-inbox nav, .ask-inbox button, .ask-target, .ask-time, .ask-actions {
+  display: flex; align-items: center; gap: 8px;
+}
+.ask-inbox header { background: var(--surface-2); padding: 13px 17px }
+.ask-inbox header > svg, .ask-target svg { color: #479def }
+.ask-inbox header span, .ask-target span { border: 1px solid var(--border); padding: 2px 6px; border-radius: 6px }
+.ask-inbox time { margin-left:auto; font-variant-numeric:tabular-nums }
+.ask-inbox main { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:16px }
+.ask-inbox nav { overflow:auto; padding-bottom: 3px }
+.ask-inbox button, .ask-inbox select, .ask-reset {
+  cursor:pointer; font:inherit; border:1px solid var(--border); color:var(--text); background:var(--surface-2);
+  padding:8px 10px; border-radius:8px; max-width:100%;
+}
+.ask-inbox header button { margin-left: auto; padding:3px; border:0 }
+.ask-inbox nav button { white-space:nowrap; font-size:12px }
+.ask-inbox nav bdi { max-width:190px; text-overflow:ellipsis; overflow:hidden }
+.ask-inbox button[aria-pressed=true], .ask-inbox button:hover { border-color:#479def; background:#4789ef24 }
+.ask-inbox p { color:var(--text-dim); font-size:12px; line-height:1.45; overflow-wrap:anywhere }
+.ask-target { font:600 16px monospace; flex-wrap:wrap; overflow-wrap:anywhere }
+.ask-target span, .ask-target small { font-size:11px; color:var(--text-muted) }
+.ask-time { padding-top:12px; border-top:1px solid var(--border); flex-wrap:wrap }
+.ask-time label { font-size:12px; margin-left:auto }
+.ask-actions button { flex:1; justify-content:center; padding:11px; font-weight:600 }
+.ask-actions button:first-child { border-color:#ef444473 }
+.ask-actions button:last-child { background:#12663f; color:white; border-color:#23885b }
+.ask-inbox button:disabled,.ask-reset:disabled { opacity:.5; cursor:default }
+.ask-reset { font-size:11px; background:transparent; color:var(--text-dim); padding:5px 8px }
+.ask-reset:hover { border-color:#e46666; color:var(--red-text) }

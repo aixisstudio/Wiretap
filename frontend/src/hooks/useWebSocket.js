@@ -31,7 +31,13 @@ import { apiBase, authHeaders, wsUrlWithToken, wsBase } from '../api'
 //     quand la fenêtre n'a PAS le focus (pas de doublon quand on regarde).
 //     API Web Notification, qu'Electron accorde sans invite ; les
 //     navigateurs demandent la permission une fois à la première alerte.
+let lastAskNotification = -Infinity
 function notifyAlert(alert) {
+  if (alert.type === 'ASK_VERDICT') {
+    window.dispatchEvent(new Event('wiretap-ask'))
+    if (window.wiretap?.desktopAsk || !document.hidden || performance.now() - lastAskNotification < 5000) return
+    lastAskNotification = performance.now()
+  }
   if (alert.severity === 'info' || !document.hidden) return
   if (typeof Notification === 'undefined') return
   const fire = () => new Notification(`Wiretap — ${alert.type}`, {

@@ -97,6 +97,8 @@ const fs   = require('fs')
 //     live inside process.resourcesPath.
 // FR: En dev, les ressources sont résolues depuis la racine du dépôt ; en build
 //     packagé elles vivent dans process.resourcesPath.
+const { monitor, trusted } = require('./ask-window')
+let askMonitor
 const isDev        = !app.isPackaged
 const resourcesDir = isDev ? path.join(__dirname, '..') : process.resourcesPath
 
@@ -169,15 +171,36 @@ const API_TOKEN = crypto.randomBytes(24).toString('hex')
 
 // EN: IPC handlers — the ONLY way the renderer learns token/port/version.
 // FR: Handlers IPC — la SEULE façon pour le renderer d'apprendre jeton/port/version.
-ipcMain.handle('wiretap:get-token',   () => API_TOKEN)
-ipcMain.handle('wiretap:get-port',    () => backendPort)
-ipcMain.handle('wiretap:get-version', () => app.getVersion())
+// Only the dashboard's main frame can use this bridge.
+// Seul le cadre principal du tableau de bord utilise ce pont.
+const dashboardURL = isDev && process.env.VITE_DEV === '1' ? 'http://localhost:5173/'
+  : require('node:url').pathToFileURL(path.join(frontendDist,'index.html')).href
+function mainHandle(name, callback) {
+  ipcMain.handle(name, (event, ...args) => {
+    if (!trusted(event, mainWindow, dashboardURL)) throw new Error('Untrusted renderer')
+    return callback(event, ...args)
+  })
+}
+
+async function askRequest(action, body) {
+  const response = await fetch('http://127.0.0.1:' + backendPort + '/security/ask/' + action, {
+    method: body ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(3000),
+    headers: {'X-Wiretap-Token': API_TOKEN, 'Content-Type': 'application/json'},
+    body: body && JSON.stringify(body),
+  })
+  if (!response.ok) throw new Error('HTTP ' + response.status)
+  return response.json()
+}
+
+mainHandle('wiretap:get-token',   () => API_TOKEN)
+mainHandle('wiretap:get-port',    () => backendPort)
+mainHandle('wiretap:get-version', () => app.getVersion())
 // EN: "Open logs" — opens the platform log dir in the file manager. Returns
 //     a non-empty error string on failure (shell.openPath contract).
 // FR: « Ouvrir les logs » — ouvre le dossier de logs dans le gestionnaire de
 //     fichiers. Renvoie une chaîne d'erreur non vide en cas d'échec
 //     (contrat de shell.openPath).
-ipcMain.handle('wiretap:open-logs', () => shell.openPath(logDir))
+mainHandle('wiretap:open-logs', () => shell.openPath(logDir))
 
 // EN: "Launch at login" toggle — app.setLoginItemSettings is cross-platform
 //     (Windows registry Run key, macOS login items); a no-op on Linux where
@@ -185,9 +208,9 @@ ipcMain.handle('wiretap:open-logs', () => shell.openPath(logDir))
 // FR: Bascule « lancer au démarrage » — app.setLoginItemSettings est
 //     multi-OS (clé Run Windows, login items macOS) ; sans effet sous Linux
 //     où l'API ne s'applique pas. Le renderer lit l'état via le même IPC.
-ipcMain.handle('wiretap:get-auto-launch', () =>
+mainHandle('wiretap:get-auto-launch', () =>
   process.platform === 'linux' ? false : app.getLoginItemSettings().openAtLogin)
-ipcMain.handle('wiretap:set-auto-launch', (_evt, enabled) => {
+mainHandle('wiretap:set-auto-launch', (_evt, enabled) => {
   if (process.platform === 'linux') return false
   app.setLoginItemSettings({ openAtLogin: !!enabled })
   return app.getLoginItemSettings().openAtLogin
@@ -270,11 +293,11 @@ function checkForUpdates(manual = false) {
   })
 }
 
-ipcMain.handle('wiretap:get-update-status', () => updateStatus)
-ipcMain.handle('wiretap:get-update-check', () => updateCheckEnabled())
-ipcMain.handle('wiretap:set-update-check', (_e, on) => { setUpdateCheckEnabled(on); return on })
-ipcMain.handle('wiretap:check-updates', () => { checkForUpdates(true); return updateStatus })
-ipcMain.handle('wiretap:install-update', () => {
+mainHandle('wiretap:get-update-status', () => updateStatus)
+mainHandle('wiretap:get-update-check', () => updateCheckEnabled())
+mainHandle('wiretap:set-update-check', (_e, on) => { setUpdateCheckEnabled(on); return on })
+mainHandle('wiretap:check-updates', () => { checkForUpdates(true); return updateStatus })
+mainHandle('wiretap:install-update', () => {
   if (autoUpdater && updateStatus.state === 'downloaded') autoUpdater.quitAndInstall()
 })
 
@@ -391,6 +414,14 @@ function createMain() {
     },
   })
 
+  mainWindow.webContents.on('will-navigate', event => event.preventDefault())
+  mainWindow.webContents.setWindowOpenHandler(({url}) => {
+    if (url === 'https://aixis.fr/') shell.openExternal(url)
+    if (url.startsWith('blob:')) return { action:'allow', overrideBrowserWindowOptions:{
+      webPreferences:{preload:'', nodeIntegration:false, sandbox:true, contextIsolation:true},
+    }}
+    return {action:'deny'}
+  })
   if (isDev && process.env.VITE_DEV === '1') {
     mainWindow.loadURL('http://localhost:5173')
     mainWindow.webContents.openDevTools()
@@ -433,6 +464,7 @@ function rebuildTrayMenu() {
       click: () => { if (mainWindow) { mainWindow.show(); mainWindow.focus() } },
     },
   ]
+  if (askMonitor) items.push({ label:'Pending connections / Connexions en attente', click: askMonitor.show })
   // EN: Update entries reflect live state — "restart to update" once the
   //     new version is staged, "check now" otherwise.
   // FR: Les entrées de mise à jour reflètent l'état courant — « redémarrer
@@ -917,6 +949,9 @@ app.whenReady().then(async () => {
   }
 
   createMain()
+  if (process.platform === 'linux' && !(isDev && process.env.VITE_DEV === '1')) {
+    askMonitor = monitor({index:path.join(frontendDist,'index.html'), invoke:askRequest})
+  }
   createTray()
 
   // EN: Kick the updater once the UI is up — first check now, then every
@@ -938,6 +973,7 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
+  askMonitor?.stop()
   isQuitting = true
   // EN: /shutdown API call for the elevated backend; direct kill otherwise.
   // FR: Appel API /shutdown pour le backend élevé ; kill direct sinon.

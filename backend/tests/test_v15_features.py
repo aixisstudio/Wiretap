@@ -727,7 +727,7 @@ def test_askmode_pending_entry_shape():
             self.verdicts.append((pid, accept))
 
     asked = []
-    am = AskMode(lambda ctx: asked.append(ctx))
+    am = AskMode(lambda ctx: asked.append(ctx), proc_lookup=lambda *_: (1, "app"))
     am._nfq = FakeNfq()
     syn = tcp(50000, 443, flags=0x02)
     ip = ipv4(b"\x0a\x00\x00\x01", b"\x08\x08\x08\x08", 6, syn)
