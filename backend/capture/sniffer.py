@@ -159,43 +159,59 @@ class ConnectionTable:
         self.interval = interval
         self._map = {"tcp": {}, "udp": {}}
         self._lock = threading.Lock()
-        self._running = False
+        self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
     def _refresh(self) -> None:
         """EN: Rebuild the whole snapshot. / FR: Reconstruire tout l'instantané."""
         new_map = {"tcp": {}, "udp": {}}
-        for kind in ("tcp", "udp"):
-            try:
-                for conn in psutil.net_connections(kind=kind):
-                    if conn.laddr and conn.pid:
-                        name = None
-                        try:
-                            name = psutil.Process(conn.pid).name()
-                        except (psutil.NoSuchProcess, psutil.AccessDenied):
-                            pass
-                        new_map[kind][conn.laddr.port] = (conn.pid, name)
-            except Exception as exc:
-                logger.debug("net_connections(%s) failed: %s", kind, exc)
+        # One system-wide descriptor walk for IPv4/IPv6 TCP and UDP.
+        # Cache names for this snapshot only. PIDs may be reused later.
+        names = {}
+        try:
+            connections = psutil.net_connections(kind="inet")
+        except (psutil.Error, OSError, NotImplementedError, ValueError) as exc:
+            logger.debug("Combined socket scan failed: %s", exc)
+            connections = []
+            for proto in ("tcp", "udp"):
+                try:
+                    connections.extend(psutil.net_connections(kind=proto))
+                except (psutil.Error, OSError, NotImplementedError, ValueError) as err:
+                    logger.debug("net_connections(%s) failed: %s", proto, err)
+        for conn in connections:
+            if not conn.laddr or not conn.pid:
+                continue
+            if conn.type == socket.SOCK_STREAM:
+                kind = "tcp"
+            elif conn.type == socket.SOCK_DGRAM:
+                kind = "udp"
+            else:
+                continue
+            if conn.pid not in names:
+                try:
+                    names[conn.pid] = psutil.Process(conn.pid).name()
+                except (psutil.Error, OSError):
+                    names[conn.pid] = None
+            new_map[kind][conn.laddr.port] = (conn.pid, names[conn.pid])
         with self._lock:
             self._map = new_map
 
-    def _run(self) -> None:
+    def _run(self, stop: threading.Event) -> None:
         """EN: Refresh loop — runs in a daemon thread. / FR: Boucle de rafraîchissement — thread daemon."""
-        while self._running:
+        while not stop.wait(self.interval):
             self._refresh()
-            time.sleep(self.interval)
 
     def start(self) -> None:
         """EN: Prime the table synchronously, then start the refresh thread.
         FR: Remplir la table en synchrone, puis lancer le thread de rafraîchissement."""
+        self._stop.set()
+        self._stop = stop = threading.Event()
         self._refresh()
-        self._running = True
-        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread = threading.Thread(target=self._run, args=(stop,), daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
-        self._running = False
+        self._stop.set()
 
     def lookup(self, port: int, proto: str) -> tuple[int | None, str | None]:
         """
@@ -227,7 +243,7 @@ class PacketSniffer:
         self.callback = callback
         self.ports = ports or []
         self.iface = iface or os.environ.get("WIRETAP_IFACE") or self._default_iface()
-        self.local_ips = get_local_ips()
+        self.local_ips: set[str] = set()
         self._session: PcapSession | None = None
         self._conn_table = ConnectionTable()
         self._procinfo = ProcEnricher()
@@ -511,9 +527,14 @@ class PacketSniffer:
         FR: Boucle de capture — bloque ≤100 ms par sondage pour que stop()
             reste réactif."""
         try:
-            self._conn_table.start()
             self._session = PcapSession(self.iface, timeout_ms=100,
                                         bpf_filter=self._bpf_filter)
+            try:
+                self.local_ips = get_local_ips()
+            except OSError as exc:
+                self._fail(f"cannot enumerate local addresses: {exc}")
+                return
+            self._conn_table.start()
             logger.info("capture on %s (linktype=%d, filter=%r)",
                         self.iface, self._session.linktype, self._bpf_filter)
             # EN: Refresh the local-IP set periodically — a VPN toggle or a
@@ -546,6 +567,8 @@ class PacketSniffer:
         except Exception as exc:                    # noqa: BLE001
             self._fail(f"sniffer crashed: {exc}")
         finally:
+            self._running = False
+            self._conn_table.stop()
             if self._session:
                 self._session.close()
 

@@ -110,3 +110,29 @@ def test_missing_libpcap_is_reported(monkeypatch):
     s.start()
     assert s.last_error
     assert errors == [s.last_error]
+
+
+def test_address_access_error_closes_capture(monkeypatch):
+    closed = []
+
+    class Session:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def close(self):
+            closed.append(True)
+
+    def denied():
+        raise PermissionError("restricted")
+
+    monkeypatch.setattr(sniffer, "PcapSession", Session)
+    monkeypatch.setattr(sniffer, "get_local_ips", denied)
+    capture = sniffer.PacketSniffer(callback=lambda p: None, iface="en0")
+    errors = []
+    capture.on_error = errors.append
+    capture._run()
+    assert errors == ["cannot enumerate local addresses: restricted"]
+    assert closed == [True]
+    assert not capture._running
+    assert capture._conn_table._thread is None
+    assert capture._conn_table._stop.is_set()
