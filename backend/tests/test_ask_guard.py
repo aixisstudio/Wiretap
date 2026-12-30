@@ -1,3 +1,4 @@
+import os
 from unittest.mock import Mock
 
 import pytest
@@ -97,6 +98,8 @@ def test_overflow_deadline_and_send_errors(monkeypatch):
     assert m.status()["error"]
 
 
+@pytest.mark.skipif(not os.path.exists("/proc/sys/kernel/random/boot_id"),
+                    reason="Ownership journal reads Linux /proc entries")
 def test_foreign_chain_refusal(monkeypatch, tmp_path):
     from detection import askhealth
     plan = list(askmode._rules([], False))
