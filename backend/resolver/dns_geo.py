@@ -52,8 +52,10 @@ import gzip
 import ipaddress
 import logging
 import os
+import shutil
 import socket
 import sys
+import tempfile
 import threading
 import time
 from functools import lru_cache
@@ -232,8 +234,21 @@ def _install_bundled_dbs() -> None:
             if target.exists():
                 continue
             GEO_DIR.mkdir(parents=True, exist_ok=True)
-            with gzip.open(gz, "rb") as src, open(target, "wb") as dst:
-                dst.write(src.read())
+            # Bound peak memory and publish only after gzip CRC and close.
+            # A concurrent installer or user-supplied DB must always win.
+            dst = tempfile.NamedTemporaryFile(dir=GEO_DIR, delete=False)
+            tmp = Path(dst.name)
+            try:
+                with dst, gzip.open(gz, "rb") as src:
+                    shutil.copyfileobj(src, dst, length=256 * 1024)
+                if os.name == "nt":
+                    os.rename(tmp, target)
+                else:
+                    os.link(tmp, target)
+            except FileExistsError:
+                continue
+            finally:
+                tmp.unlink(missing_ok=True)
             logger.info("bundled geo database installed: %s", target.name)
     except Exception as exc:
         logger.warning("bundled geo install failed: %s", exc)
